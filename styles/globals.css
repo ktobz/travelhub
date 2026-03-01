@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap');
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-primary-700 hover:to-primary-800 transition-all duration-200 shadow-lg hover:shadow-xl;
+  }
+  
+  .btn-luxury {
+    @apply bg-gradient-to-r from-luxury-600 to-luxury-700 text-white px-6 py-3 rounded-lg font-semibold hover:from-luxury-700 hover:to-luxury-800 transition-all duration-200 shadow-lg hover:shadow-xl;
+  }
+  
+  .card-luxury {
+    @apply bg-white rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100;
+  }
+  
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary-600 to-luxury-600 bg-clip-text text-transparent;
+  }
+}
