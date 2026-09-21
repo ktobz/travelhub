@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import LocationInput from '../components/LocationInput';
 import api from '../lib/api';
+import { useCart } from '../lib/cart';
 import { MagnifyingGlassIcon as SearchIcon, CalendarIcon, UsersIcon, StarIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { PlaneIcon, ClockIcon } from 'lucide-react';
 
@@ -19,6 +20,7 @@ const FlightsPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const { addItem } = useCart();
 
   useEffect(() => {
     const { from: qFrom, to: qTo, date: qDate, passengers: qPax } = router.query;
@@ -79,6 +81,17 @@ const FlightsPage = () => {
       date: flight.date,
     }));
     router.push('/payment');
+  };
+
+  const handleAddToCart = (flight) => {
+    addItem({
+      id: `flight-${flight.id}`,
+      type: 'flight',
+      summary: `${flight.airline}: ${flight.from} → ${flight.to}`,
+      price: flight.priceValue,
+      image: null,
+      details: { flight: { airline: flight.airline, from: flight.from, to: flight.to, departure: flight.departure, arrival: flight.arrival, date: flight.date } },
+    });
   };
 
   const handleKeyDown = (e) => {
@@ -192,9 +205,14 @@ const FlightsPage = () => {
                           <div className="text-right">
                             <div className="text-2xl font-bold text-primary-600">{flight.price}</div>
                             <div className="text-sm text-gray-400 line-through">{flight.originalPrice}</div>
-                            <button onClick={() => handleBook(flight)} className="mt-2 btn-primary text-sm px-6 py-2">
-                              Select
-                            </button>
+                            <div className="mt-2 flex flex-col gap-2 items-end">
+                              <button onClick={() => handleBook(flight)} className="btn-primary text-sm px-6 py-2">
+                                Select
+                              </button>
+                              <button onClick={() => handleAddToCart(flight)} className="border-2 border-gray-200 text-gray-700 text-sm px-4 py-1.5 rounded-lg font-semibold hover:border-primary-400 hover:text-primary-600 transition-all">
+                                Add to Cart
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>

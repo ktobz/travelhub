@@ -1,0 +1,14 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Official Netlify runtime for Next.js (SSR, ISR, redirects, next/image).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# NOTE: Set NEXT_PUBLIC_API_URL in the Netlify UI (Site settings → Environment
+# variables) to your deployed API origin, e.g. https://travelhub-api.onrender.com
+# Do NOT hardcode localhost here — NEXT_PUBLIC_* values are inlined at build time.

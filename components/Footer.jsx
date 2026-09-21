@@ -22,14 +22,15 @@ const Footer = () => {
     Company: [
       { name: 'About Us', href: '/about' },
       { name: 'Careers', href: '/careers' },
-      { name: 'Press', href: '/press' },
+      { name: 'API Docs (Swagger)', href: '/api-docs' },
       { name: 'Blog', href: '/blog' },
     ],
     Support: [
-      { name: 'Help Center', href: '/help' },
-      { name: 'Contact Us', href: '/contact' },
+      { name: 'Help Center', href: '/support' },
+      { name: 'Contact Us', href: '/support' },
       { name: 'Privacy Policy', href: '/privacy' },
       { name: 'Terms of Service', href: '/terms' },
+      { name: 'Cookie Policy', href: '/cookies' },
     ],
     Services: [
       { name: 'Hotels', href: '/hotels' },

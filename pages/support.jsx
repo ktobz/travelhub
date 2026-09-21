@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Head from 'next/head';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import api from '../lib/api';
 import { EnvelopeIcon, PhoneIcon, MapPinIcon, ClockIcon, ChatBubbleLeftRightIcon, DocumentTextIcon, QuestionMarkCircleIcon, ChevronDownIcon, CheckCircleIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { SparklesIcon, ShieldCheckIcon, LifeBuoyIcon, HeadphonesIcon } from 'lucide-react';
 
@@ -25,10 +26,29 @@ const supportChannels = [
 const SupportPage = () => {
   const [openFaq, setOpenFaq] = useState(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [contact, setContact] = useState({
+    first_name: '', last_name: '', email: '', subject: 'Booking Issue', message: '',
+  });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setFormSubmitted(true);
+    setSending(true);
+    setError('');
+    try {
+      await api.post('/api/contact', {
+        name: `${contact.first_name} ${contact.last_name}`.trim(),
+        email: contact.email,
+        subject: contact.subject,
+        message: contact.message,
+      });
+      setFormSubmitted(true);
+    } catch (err) {
+      setError(err.response?.data?.error || 'We could not send your message. Please try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -99,23 +119,26 @@ const SupportPage = () => {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-5">
+                    {error && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>
+                    )}
                     <div className="grid grid-cols-2 gap-5">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">First name</label>
-                        <input type="text" required className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="John" />
+                        <input type="text" required value={contact.first_name} onChange={(e) => setContact({ ...contact, first_name: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="John" />
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Last name</label>
-                        <input type="text" required className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="Doe" />
+                        <input type="text" required value={contact.last_name} onChange={(e) => setContact({ ...contact, last_name: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="Doe" />
                       </div>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Email address</label>
-                      <input type="email" required className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="john@example.com" />
+                      <input type="email" required value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="john@example.com" />
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Subject</label>
-                      <select className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm text-gray-700">
+                      <select value={contact.subject} onChange={(e) => setContact({ ...contact, subject: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm text-gray-700">
                         <option>Booking Issue</option>
                         <option>Refund Request</option>
                         <option>Cancellation</option>
@@ -125,10 +148,10 @@ const SupportPage = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
-                      <textarea rows="4" required className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="How can we help?"></textarea>
+                      <textarea rows="4" required value={contact.message} onChange={(e) => setContact({ ...contact, message: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="How can we help?"></textarea>
                     </div>
-                    <button type="submit" className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-lg shadow-indigo-500/20 flex items-center justify-center">
-                      <EnvelopeIcon className="h-5 w-5 mr-2" /> Send Message
+                    <button type="submit" disabled={sending} className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-lg shadow-indigo-500/20 flex items-center justify-center disabled:opacity-60">
+                      <EnvelopeIcon className="h-5 w-5 mr-2" /> {sending ? 'Sending…' : 'Send Message'}
                     </button>
                   </form>
                 )}

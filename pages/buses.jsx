@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import LocationInput from '../components/LocationInput';
 import api from '../lib/api';
+import { useCart } from '../lib/cart';
 import { MagnifyingGlassIcon as SearchIcon, CalendarIcon, UsersIcon, WifiIcon, BoltIcon } from '@heroicons/react/24/outline';
 import { BusIcon, StarIcon } from 'lucide-react';
 
@@ -18,6 +19,7 @@ const BusesPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const { addItem } = useCart();
 
   useEffect(() => {
     const { from: qFrom, to: qTo, date: qDate } = router.query;
@@ -49,6 +51,17 @@ const BusesPage = () => {
       totalPrice: bus.priceValue, summary: `${bus.name}: ${bus.from} → ${bus.to}`, date: bus.date,
     }));
     router.push('/payment');
+  };
+
+  const handleAddToCart = (bus) => {
+    addItem({
+      id: `bus-${bus.id}`,
+      type: 'bus',
+      summary: `${bus.name}: ${bus.from} → ${bus.to}`,
+      price: bus.priceValue,
+      image: null,
+      details: { bus: { name: bus.name, from: bus.from, to: bus.to, departure: bus.departure, arrival: bus.arrival, date: bus.date } },
+    });
   };
 
   return (
@@ -93,7 +106,7 @@ const BusesPage = () => {
                             <div className="text-center text-xs text-gray-400">{bus.duration}<div className="w-16 h-px bg-gray-300 my-1"></div></div>
                             <div className="text-center"><div className="font-semibold">{bus.arrival}</div><div className="text-sm text-gray-500">{bus.to}</div></div>
                           </div>
-                          <div className="text-right"><div className="text-2xl font-bold text-luxury-600">{bus.price}</div><div className="text-sm text-gray-400 line-through">{bus.originalPrice}</div><button onClick={() => handleBook(bus)} className="mt-2 btn-luxury text-sm px-6 py-2">Book Ticket</button></div>
+                          <div className="text-right"><div className="text-2xl font-bold text-luxury-600">{bus.price}</div><div className="text-sm text-gray-400 line-through">{bus.originalPrice}</div><div className="mt-2 flex flex-col gap-2 items-end"><button onClick={() => handleBook(bus)} className="btn-luxury text-sm px-6 py-2">Book Ticket</button><button onClick={() => handleAddToCart(bus)} className="border-2 border-gray-200 text-gray-700 text-sm px-4 py-1.5 rounded-lg font-semibold hover:border-luxury-400 hover:text-luxury-600 transition-all">Add to Cart</button></div></div>
                         </div>
                         <div className="flex flex-wrap gap-2 mt-3">{(bus.amenities || []).map(a => <span key={a} className="flex items-center bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs">{a === 'WiFi' && <WifiIcon className="h-3 w-3 mr-1" />}{a === 'Power Outlets' && <BoltIcon className="h-3 w-3 mr-1" />}{a}</span>)}</div>
                       </div>

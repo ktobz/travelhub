@@ -6,7 +6,16 @@ import Footer from '../components/Footer';
 import api from '../lib/api';
 import GlassModal from '../components/GlassModal';
 import { CreditCardIcon, WalletIcon, ShieldCheckIcon, LockClosedIcon, CheckBadgeIcon } from '@heroicons/react/24/outline';
-import { CreditCard, Smartphone, Building2 } from 'lucide-react';
+import { CreditCard, Smartphone, Building2, Apple } from 'lucide-react';
+
+const GoogleG = () => (
+  <svg className="h-5 w-5" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
 
 const PaymentPage = () => {
   const router = useRouter();
@@ -57,8 +66,7 @@ const PaymentPage = () => {
   const taxes = Math.round(booking.totalPrice * 0.12);
   const total = booking.totalPrice + taxes;
 
-  const handlePayment = async (e) => {
-    e.preventDefault();
+  const processPayment = async (method) => {
     setLoading(true);
     setError('');
 
@@ -72,7 +80,7 @@ const PaymentPage = () => {
         type: booking.type,
         details: booking.details,
         totalPrice: total,
-        payment: { amount: total, method: paymentMethod, status: 'completed', paidAt: new Date().toISOString() },
+        payment: { amount: total, method, status: 'completed', paidAt: new Date().toISOString() },
       };
       await api.post('/api/bookings', payload);
       sessionStorage.removeItem('pendingBooking');
@@ -86,6 +94,11 @@ const PaymentPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePayment = (e) => {
+    e.preventDefault();
+    processPayment(paymentMethod);
   };
 
   const goHome = () => router.push('/');
@@ -158,6 +171,34 @@ const PaymentPage = () => {
                     </div>
                   )}
 
+                  {paymentMethod === 'paypal' && (
+                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 text-sm text-gray-700">
+                      <div className="flex items-center mb-2 font-semibold text-blue-800"><WalletIcon className="h-5 w-5 mr-2" />PayPal</div>
+                      You'll be redirected to PayPal to securely authorize your payment of <strong>${total}</strong>.
+                    </div>
+                  )}
+
+                  {paymentMethod === 'bank' && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 text-sm text-gray-700">
+                      <div className="flex items-center mb-2 font-semibold text-gray-900"><Building2 className="h-5 w-5 mr-2" />Bank Transfer</div>
+                      Complete your payment via direct bank deposit. Instructions will be sent to your email after you confirm the booking.
+                    </div>
+                  )}
+
+                  {paymentMethod === 'wallet' && (
+                    <div className="rounded-xl border border-gray-200 p-5">
+                      <p className="text-sm text-gray-500 mb-4 text-center">Choose your wallet to complete payment</p>
+                      <div className="space-y-3">
+                        <button type="button" onClick={() => processPayment('applepay')} disabled={loading} className="w-full bg-black hover:bg-gray-900 text-white font-semibold py-4 rounded-xl flex items-center justify-center gap-2 disabled:opacity-60 transition-colors">
+                          <Apple className="h-5 w-5" />{loading ? 'Processing…' : 'Pay with Apple Pay'}
+                        </button>
+                        <button type="button" onClick={() => processPayment('googlepay')} disabled={loading} className="w-full bg-white hover:bg-gray-50 border-2 border-gray-300 text-gray-900 font-semibold py-4 rounded-xl flex items-center justify-center gap-2 disabled:opacity-60 transition-colors">
+                          <GoogleG />{loading ? 'Processing…' : 'Pay with Google Pay'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mt-8 pt-8 border-t border-gray-200">
                     <h3 className="text-lg font-semibold mb-4">Contact Information</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -174,9 +215,11 @@ const PaymentPage = () => {
                     </div>
                   </div>
 
-                  <button type="submit" disabled={loading} className="w-full mt-8 btn-primary text-lg py-4 flex items-center justify-center disabled:opacity-60">
-                    <LockClosedIcon className="h-5 w-5 mr-2" />{loading ? 'Processing...' : `Complete Secure Payment – $${total}`}
-                  </button>
+                  {paymentMethod !== 'wallet' && (
+                    <button type="submit" disabled={loading} className="w-full mt-8 btn-primary text-lg py-4 flex items-center justify-center disabled:opacity-60">
+                      <LockClosedIcon className="h-5 w-5 mr-2" />{loading ? 'Processing...' : `Complete Secure Payment – $${total}`}
+                    </button>
+                  )}
                 </form>
               </div>
             </div>

@@ -1,44 +1,91 @@
-import { useState, useEffect } from 'react';
-import { signIn, useSession } from 'next-auth/react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import Navbar from '../../components/Navbar';
 import api from '../../lib/api';
-import { EnvelopeIcon, LockClosedIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
-import { GithubIcon } from 'lucide-react';
 
-const SignInPage = () => {
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
+
+const PROVIDERS = [
+  {
+    id: 'google',
+    label: 'Google',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-[#1877F2]">
+        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="url(#ig-grad)">
+        <defs>
+          <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#f09433"/>
+            <stop offset="25%" stopColor="#e6683c"/>
+            <stop offset="50%" stopColor="#dc2743"/>
+            <stop offset="75%" stopColor="#cc2366"/>
+            <stop offset="100%" stopColor="#bc1888"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'twitter',
+    label: 'X / Twitter',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-black">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+      </svg>
+    ),
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-black">
+        <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
+      </svg>
+    ),
+  },
+];
+
+export default function SignInPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const [tab, setTab] = useState('social');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [busyProvider, setBusyProvider] = useState(null);
   const [error, setError] = useState('');
-  const [providers, setProviders] = useState({ google: false, github: false });
+  const [success, setSuccess] = useState('');
+  const [providerStatus, setProviderStatus] = useState(null);
 
   useEffect(() => {
-    fetch('/api/auth/providers').then(r => r.json()).then(setProviders).catch(() => {});
+    api.get('/api/auth/social-providers')
+      .then(({ data }) => setProviderStatus(data.providers))
+      .catch(() => setProviderStatus({}));
   }, []);
 
   useEffect(() => {
-    if (session) {
-      const callbackUrl = router.query.callbackUrl || '/';
-      router.push(callbackUrl);
-    }
-  }, [session, router]);
-
-  useEffect(() => {
     if (router.query.error) {
-      const errors = {
-        OAuthSignin: 'There was a problem starting the OAuth login. Try again.',
-        OAuthCallback: 'OAuth login was not completed. Try again.',
-        OAuthAccountNotLinked: 'This account is already linked to a different sign-in method.',
-        AccessDenied: 'You declined the sign-in request.',
-        Configuration: 'OAuth is not configured. Please use email/password login.',
-        default: 'Authentication failed. Please try again.',
-      };
-      setError(errors[router.query.error] || errors.default);
+      setError(router.query.error);
     }
   }, [router.query.error]);
 
@@ -46,213 +93,175 @@ const SignInPage = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
-
     try {
       const { data } = await api.post('/api/auth/login', { email, password });
-
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
-      window.location.href = '/';
+      setSuccess('Signed in successfully! Redirecting…');
+      setTimeout(() => { window.location.href = router.query.callbackUrl || '/'; }, 800);
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed');
-    } finally {
+      setError(err.response?.data?.error || 'Invalid email or password.');
       setLoading(false);
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    if (!providers.google) return;
-    try {
-      await signIn('google', { callbackUrl: '/' });
-    } catch (error) {
-      setError('Google sign-in failed');
+  const handleProviderClick = (providerId) => {
+    setError('');
+    const info = providerStatus?.[providerId];
+    const configured = !info || info.configured !== false;
+    if (!configured) {
+      setBusyProvider(null);
+      setError(
+        `${info.label} sign-in isn't configured yet. Add ${info.env.join(' and ')} to your .env, restart the ` +
+        `backend, then register this callback URL with the provider: ${info.callbackUrl}`
+      );
+      return;
     }
-  };
-
-  const handleGithubSignIn = async () => {
-    if (!providers.github) return;
-    try {
-      await signIn('github', { callbackUrl: '/' });
-    } catch (error) {
-      setError('GitHub sign-in failed');
-    }
+    setBusyProvider(providerId);
+    window.location.href = `${API_URL}/accounts/${providerId}/login/?process=login&next=/api/auth/social-complete`;
   };
 
   return (
     <>
       <Head>
-        <title>Sign In - TravelHub</title>
-        <meta name="description" content="Sign in to your TravelHub account" />
+        <title>Sign In — TravelHub</title>
+        <meta name="description" content="Sign in to TravelHub to book flights, hotels, trains, buses, and car rentals worldwide." />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-luxury-50">
-        <Navbar />
+      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <div className="mb-8 text-center">
+            <Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors mb-6">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              Back to TravelHub
+            </Link>
+            <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 font-serif">Welcome back</h1>
+            <p className="mt-2 text-sm text-gray-500">Sign in to your TravelHub account</p>
+          </div>
 
-        <div className="min-h-[calc(100vh-64px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-md w-full space-y-8">
-            <div className="text-center">
-              <h2 className="text-3xl font-bold text-gray-900">
-                Welcome back
-              </h2>
-              <p className="mt-2 text-sm text-gray-600">
-                Sign in to your account to continue
-              </p>
+          <div className="card-luxury p-8 space-y-6">
+            {error && (
+              <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm">
+                <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+            {success && (
+              <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl px-4 py-3 text-sm">
+                <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+                {success}
+              </div>
+            )}
+
+            <div className="flex bg-gray-100 rounded-xl p-1 text-xs font-semibold">
+              {[{ id: 'social', label: 'Social Sign-In' }, { id: 'email', label: 'Email & Password' }].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => { setTab(t.id); setError(''); }}
+                  className={`flex-1 py-2 rounded-lg transition-all ${tab === t.id ? 'bg-white text-primary-600 shadow' : 'text-gray-500 hover:text-gray-800'}`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="mt-8 space-y-6 glass-card p-8">
-              {/* Social Login Buttons */}
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  onClick={handleGoogleSignIn}
-                  disabled={!providers.google}
-                  title={!providers.google ? 'Set GOOGLE_CLIENT_ID in .env' : 'Sign in with Google'}
-                  className={`flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm transition-colors ${
-                    providers.google ? 'bg-white hover:bg-gray-50 cursor-pointer' : 'bg-gray-100 cursor-not-allowed opacity-50'
-                  }`}
-                >
-                  <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                  </svg>
-                  <span className="text-sm font-medium text-gray-700">Google</span>
-                </button>
-
-                <button
-                  onClick={handleGithubSignIn}
-                  disabled={!providers.github}
-                  title={!providers.github ? 'Set GITHUB_CLIENT_ID in .env' : 'Sign in with GitHub'}
-                  className={`flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm transition-colors ${
-                    providers.github ? 'bg-white hover:bg-gray-50 cursor-pointer' : 'bg-gray-100 cursor-not-allowed opacity-50'
-                  }`}
-                >
-                  <GithubIcon className="w-5 h-5 mr-2" />
-                  <span className="text-sm font-medium text-gray-700">GitHub</span>
-                </button>
-              </div>
-
-              {(!providers.google && !providers.github) && (
-                <p className="text-xs text-center text-gray-400 -mt-4">
-                  Add GOOGLE_CLIENT_ID and GITHUB_CLIENT_ID to .env to enable social login
+            {tab === 'social' && (
+              <div className="space-y-3">
+                <p className="text-[11px] text-gray-400 text-center uppercase tracking-wider">
+                  Choose a provider to continue
                 </p>
-              )}
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300"></div>
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white/80 backdrop-blur-sm rounded text-gray-500">Or continue with email</span>
-                </div>
+                {PROVIDERS.map(provider => {
+                  const info = providerStatus?.[provider.id];
+                  const isConfigured = !info || info.configured !== false;
+                  return (
+                    <button
+                      key={provider.id}
+                      onClick={() => handleProviderClick(provider.id)}
+                      disabled={busyProvider !== null}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white border transition-all disabled:opacity-60 disabled:cursor-not-allowed group ${
+                        isConfigured ? 'border-gray-200 hover:border-gray-300 hover:shadow-sm' : 'border-gray-100 opacity-70'
+                      }`}
+                    >
+                      {busyProvider === provider.id ? (
+                        <div className="w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin shrink-0" />
+                      ) : (
+                        provider.icon
+                      )}
+                      <span className="text-sm font-medium text-gray-700">
+                        {busyProvider === provider.id ? `Connecting to ${provider.label}…` : `Continue with ${provider.label}`}
+                      </span>
+                      {!isConfigured ? (
+                        <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                          Setup required
+                        </span>
+                      ) : (
+                        <svg className="w-4 h-4 ml-auto text-gray-300 group-hover:text-gray-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+            )}
 
-              {/* Email/Password Form */}
-              <form className="mt-6 space-y-6" onSubmit={handleEmailSignIn}>
-                {error && (
-                  <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
-                    {error}
-                  </div>
-                )}
-
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                      Email address
-                    </label>
-                    <div className="relative">
-                      <EnvelopeIcon className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                      <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                        placeholder="you@example.com"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <LockClosedIcon className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                      <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                        placeholder="••••••••"
-                      />
-                    </div>
-                  </div>
+            {tab === 'email' && (
+              <form onSubmit={handleEmailSignIn} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1.5">Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    className="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition"
+                  />
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <input
-                      id="remember-me"
-                      name="remember-me"
-                      type="checkbox"
-                      className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                    />
-                    <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-                      Remember me
-                    </label>
-                  </div>
-
-                  <div className="text-sm">
-                    <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
-                      Forgot password?
-                    </a>
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Password</label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    className="mt-1.5 w-full px-4 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition"
+                  />
                 </div>
-
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex justify-center items-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-3 rounded-xl btn-primary font-bold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? (
-                    <span className="flex items-center">
-                      <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Signing in...
-                    </span>
-                  ) : (
-                    <span className="flex items-center">
-                      Sign in
-                      <ArrowRightIcon className="ml-2 h-4 w-4" />
-                    </span>
-                  )}
+                    <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />Signing in…</>
+                  ) : 'Sign In'}
                 </button>
               </form>
+            )}
 
-              <div className="text-center">
-                <p className="text-sm text-gray-600">
-                  Don't have an account?{' '}
-                  <Link href="/auth/signup" className="font-medium text-primary-600 hover:text-primary-500">
-                    Sign up
-                  </Link>
-                </p>
-              </div>
-            </div>
+            <p className="text-center text-xs text-gray-500">
+              No account?{' '}
+              <Link href="/auth/signup" className="text-primary-600 hover:text-primary-700 font-semibold transition-colors">
+                Create one for free
+              </Link>
+            </p>
           </div>
+
+          <p className="mt-6 text-center text-[10px] text-gray-400">
+            Secure, encrypted authentication · TravelHub © 2026
+          </p>
         </div>
       </div>
     </>
   );
-};
-
-export default SignInPage;
+}

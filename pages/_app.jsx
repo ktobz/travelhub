@@ -1,36 +1,11 @@
-import { useEffect } from 'react';
-import { SessionProvider, useSession } from 'next-auth/react';
 import '../styles/globals.css';
+import { CartProvider } from '../lib/cart';
 
-function AuthTokenSync() {
-  const { data: session } = useSession();
-
-  useEffect(() => {
-    if (session?.apiToken) {
-      localStorage.setItem('token', session.apiToken);
-      if (session.user) {
-        localStorage.setItem(
-          'user',
-          JSON.stringify({
-            id: session.user.id,
-            name: session.user.name,
-            email: session.user.email,
-            avatar: session.user.image,
-          })
-        );
-      }
-    }
-  }, [session]);
-
-  return null;
-}
-
-function MyApp({ Component, pageProps: { session, ...pageProps } }) {
+function MyApp({ Component, pageProps }) {
   return (
-    <SessionProvider session={session}>
-      <AuthTokenSync />
+    <CartProvider>
       <Component {...pageProps} />
-    </SessionProvider>
+    </CartProvider>
   );
 }
 

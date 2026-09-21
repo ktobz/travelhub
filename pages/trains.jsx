@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import LocationInput from '../components/LocationInput';
 import api from '../lib/api';
+import { useCart } from '../lib/cart';
 import { MagnifyingGlassIcon as SearchIcon, CalendarIcon, UsersIcon, WifiIcon } from '@heroicons/react/24/outline';
 import { TrainIcon, StarIcon } from 'lucide-react';
 
@@ -18,6 +19,7 @@ const TrainsPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
+  const { addItem } = useCart();
 
   useEffect(() => {
     const { from: qFrom, to: qTo, date: qDate } = router.query;
@@ -49,6 +51,17 @@ const TrainsPage = () => {
       totalPrice: train.priceValue, summary: `${train.name}: ${train.from} → ${train.to}`, date: train.date,
     }));
     router.push('/payment');
+  };
+
+  const handleAddToCart = (train) => {
+    addItem({
+      id: `train-${train.id}`,
+      type: 'train',
+      summary: `${train.name}: ${train.from} → ${train.to}`,
+      price: train.priceValue,
+      image: null,
+      details: { train: { name: train.name, from: train.from, to: train.to, departure: train.departure, arrival: train.arrival, date: train.date } },
+    });
   };
 
   return (
@@ -93,7 +106,7 @@ const TrainsPage = () => {
                             <div className="text-center text-xs text-gray-400">{train.duration}<div className="w-16 h-px bg-gray-300 my-1"></div></div>
                             <div className="text-center"><div className="font-semibold">{train.arrival}</div><div className="text-sm text-gray-500">{train.to}</div></div>
                           </div>
-                          <div className="text-right"><div className="text-2xl font-bold text-primary-600">{train.price}</div><div className="text-sm text-gray-400 line-through">{train.originalPrice}</div><button onClick={() => handleBook(train)} className="mt-2 btn-primary text-sm px-6 py-2">Book Ticket</button></div>
+                          <div className="text-right"><div className="text-2xl font-bold text-primary-600">{train.price}</div><div className="text-sm text-gray-400 line-through">{train.originalPrice}</div><div className="mt-2 flex flex-col gap-2 items-end"><button onClick={() => handleBook(train)} className="btn-primary text-sm px-6 py-2">Book Ticket</button><button onClick={() => handleAddToCart(train)} className="border-2 border-gray-200 text-gray-700 text-sm px-4 py-1.5 rounded-lg font-semibold hover:border-primary-400 hover:text-primary-600 transition-all">Add to Cart</button></div></div>
                         </div>
                         <div className="flex flex-wrap gap-2 mt-3">{(train.amenities || []).map(a => <span key={a} className="flex items-center bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs">{a === 'WiFi' && <WifiIcon className="h-3 w-3 mr-1" />}{a}</span>)}</div>
                       </div>

@@ -3,42 +3,66 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import Pagination from '../components/Pagination';
 import api from '../lib/api';
+import { useCart } from '../lib/cart';
 import { ClockIcon, FireIcon, TagIcon, StarIcon } from '@heroicons/react/24/outline';
 import { SparklesIcon, PlaneIcon, HotelIcon, CarIcon } from 'lucide-react';
 
 const categoryIcons = { Plane: PlaneIcon, Hotel: HotelIcon, Car: CarIcon };
+const categoryMap = { Flights: 'flight', Hotels: 'hotel', 'Car Rentals': 'car' };
 
 const DealsPage = () => {
   const router = useRouter();
   const [deals, setDeals] = useState([]);
+  const [meta, setMeta] = useState({ page: 1, pages: 1, total: 0 });
   const [activeCategory, setActiveCategory] = useState('All');
   const [loading, setLoading] = useState(true);
+  const { addItem } = useCart();
+  const [subEmail, setSubEmail] = useState('');
+  const [subState, setSubState] = useState({ loading: false, error: '', ok: '' });
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    setSubState({ loading: true, error: '', ok: '' });
+    try {
+      await api.post('/api/newsletter/subscribe', { email: subEmail, source: 'deals-page' });
+      setSubState({ loading: false, error: '', ok: "You're subscribed. Watch your inbox for exclusive deals." });
+      setSubEmail('');
+    } catch (err) {
+      setSubState({ loading: false, error: err.response?.data?.error || 'Subscription failed. Please try again.', ok: '' });
+    }
+  };
 
   useEffect(() => {
-    loadDeals();
+    loadDeals('All');
   }, []);
 
-  const loadDeals = async (cat) => {
+  const loadDeals = async (cat, page = 1) => {
     setLoading(true);
     try {
-      const params = cat && cat !== 'All' ? `?category=${cat.toLowerCase().replace(' ','').replace(' ','')}` : '';
-      const categoryMap = { 'Car Rentals': 'car', 'Flights': 'flight' };
-      const mappedParams = cat && categoryMap[cat] ? `?category=${categoryMap[cat]}` : params;
-      const { data } = await api.get(`/api/deals${mappedParams}`);
+      const params = new URLSearchParams();
+      const mapped = categoryMap[cat];
+      if (mapped) params.set('category', mapped);
+      params.set('page', page);
+      params.set('pageSize', 6);
+      const { data } = await api.get(`/api/deals?${params.toString()}`);
       setDeals(data.deals);
+      setMeta({ page: data.page, pages: data.pages, total: data.total });
     } catch {
-      try {
-        const { deals: fallbackDeals } = await import('../lib/data/deals');
-        setDeals(fallbackDeals);
-      } catch {}
+      setDeals([]);
     }
     finally { setLoading(false); }
   };
 
   const handleCategory = (cat) => {
     setActiveCategory(cat);
-    loadDeals(cat);
+    loadDeals(cat, 1);
+  };
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > meta.pages || page === meta.page) return;
+    loadDeals(activeCategory, page);
   };
 
   const handleBook = (deal) => {
@@ -59,6 +83,18 @@ const DealsPage = () => {
       type, details, totalPrice: priceVal, summary: deal.title, date: new Date().toISOString().split('T')[0],
     }));
     router.push('/payment');
+  };
+
+  const handleAddToCart = (deal) => {
+    const priceVal = deal.price || parseInt(String(deal.discountedPrice).replace(/[^0-9]/g, '')) || 100;
+    addItem({
+      id: `deal-${deal.id}`,
+      type: 'deal',
+      summary: deal.title,
+      price: priceVal,
+      image: deal.image,
+      details: { deal: { title: deal.title, category: deal.category } },
+    });
   };
 
   return (
@@ -122,11 +158,17 @@ const DealsPage = () => {
                           </div>
                         </div>
                         <button onClick={() => handleBook(deal)} className="w-full btn-primary flex items-center justify-center"><SparklesIcon className="h-4 w-4 mr-2" />Book This Deal</button>
+                        <button onClick={() => handleAddToCart(deal)} className="w-full mt-2 border-2 border-gray-200 text-gray-700 text-sm py-2.5 rounded-lg font-semibold hover:border-primary-400 hover:text-primary-600 transition-all">
+                          Add to Cart
+                        </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
+            )}
+            {!loading && deals.length > 0 && (
+              <Pagination page={meta.page} pages={meta.pages} total={meta.total} pageSize={6} onPageChange={handlePageChange} />
             )}
           </div>
         </section>
@@ -135,10 +177,21 @@ const DealsPage = () => {
           <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">Never Miss a Deal</h2>
             <p className="text-xl mb-8 opacity-90">Subscribe to our newsletter and get exclusive deals delivered to your inbox</p>
-            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
-              <input type="email" placeholder="Enter your email" className="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-white" />
-              <button className="btn-luxury">Subscribe</button>
-            </div>
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
+              <input
+                type="email"
+                required
+                value={subEmail}
+                onChange={(e) => setSubEmail(e.target.value)}
+                placeholder="Enter your email"
+                className="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-white"
+              />
+              <button type="submit" disabled={subState.loading} className="btn-luxury disabled:opacity-60">
+                {subState.loading ? 'Subscribing…' : 'Subscribe'}
+              </button>
+            </form>
+            {subState.error ? <p className="mt-3 text-sm text-red-100">{subState.error}</p> : null}
+            {subState.ok ? <p className="mt-3 text-sm text-emerald-200">{subState.ok}</p> : null}
           </div>
         </section>
 

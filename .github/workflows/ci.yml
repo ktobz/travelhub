@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Django)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Django system check
+        env:
+          DJANGO_SECRET_KEY: ci-secret-key
+          JWT_SECRET: ci-jwt-secret
+        run: python manage.py check --deploy --fail-level ERROR
+      - name: Migrations are up to date
+        env:
+          DJANGO_SECRET_KEY: ci-secret-key
+          JWT_SECRET: ci-jwt-secret
+        run: python manage.py makemigrations --check --dry-run
+      - name: Seed and run tests
+        env:
+          DJANGO_SECRET_KEY: ci-secret-key
+          JWT_SECRET: ci-jwt-secret
+        run: |
+          python manage.py migrate --noinput
+          python manage.py seed_catalog
+          python manage.py seed_content
+          python manage.py test --verbosity 2
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5050
+        run: npm run build

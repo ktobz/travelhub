@@ -42,16 +42,12 @@ const AboutPage = () => {
         {/* Hero */}
         <section className="relative bg-gradient-to-br from-primary-700 via-primary-800 to-luxury-900 text-white overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(255,255,255,0.08),transparent_60%)]"></div>
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-36">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center bg-white/10 backdrop-blur-sm rounded-full px-4 py-1.5 mb-6 border border-white/20">
-                <TrophyIcon className="h-4 w-4 text-amber-400 mr-2" />
-                <span className="text-sm text-amber-200">Award-Winning Travel Platform</span>
-              </div>
-              <h1 className="text-5xl md:text-7xl font-bold mb-6 tracking-tight leading-tight">
+              <h1 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight leading-tight">
                 We believe travel <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-300">changes everything</span>
               </h1>
-              <p className="text-xl text-blue-100 leading-relaxed max-w-2xl">
+              <p className="text-lg text-blue-100 leading-relaxed max-w-2xl">
                 Founded in 2018, TravelHub has grown from a small startup to one of the world's most trusted travel booking platforms, serving over 25 million travelers across 150 countries.
               </p>
             </div>
