@@ -4,11 +4,37 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Same-origin API calls: the browser calls /api/* and pages/api/[...path].js
+  # proxies to BACKEND_URL. Set BACKEND_URL in the Netlify UI.
+  NEXT_PUBLIC_API_URL = ""
 
-# Official Netlify runtime for Next.js (SSR, ISR, redirects, next/image).
+# Official Netlify runtime for Next.js (SSR, ISR, API routes, next/image).
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# NOTE: Set NEXT_PUBLIC_API_URL in the Netlify UI (Site settings → Environment
-# variables) to your deployed API origin, e.g. https://travelhub-api.onrender.com
-# Do NOT hardcode localhost here — NEXT_PUBLIC_* values are inlined at build time.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# ─── Deploying the API ───────────────────────────────────────────────────────
+# Netlify hosts the Next.js frontend; Django must run on a Python host
+# (Render, Railway, Fly, VPS). Set these in Netlify → Site settings →
+# Environment variables:
+#
+#   BACKEND_URL              = https://your-django-api.example.com   (server-side proxy target, required)
+#   NEXT_PUBLIC_BACKEND_URL  = https://your-django-api.example.com   (OAuth start links, required)
+#   NEXT_PUBLIC_API_URL      = ""                                     (keep empty → same-origin proxy)
+#
+# With NEXT_PUBLIC_API_URL empty, the app calls the same-origin `/api/...`
+# route, which `pages/api/[...path].js` proxies to BACKEND_URL. That avoids
+# browser CORS entirely. OAuth buttons still point at NEXT_PUBLIC_BACKEND_URL.
+#
+# On Django set:
+#   DJANGO_ALLOWED_HOSTS=your-django-api.example.com
+#   CSRF_TRUSTED_ORIGINS=https://your-site.netlify.app
+#   FRONTEND_URL=https://your-site.netlify.app
+#   CORS_ALLOWED_ORIGINS=https://your-site.netlify.app

@@ -14,7 +14,7 @@ from catalog.models import Airline, BusRoute, CarRental, Destination, FlightRout
 from config.throttling import SearchThrottle
 from integrations.providers import get_cheap_prices, travelpayouts_configured
 from integrations.services import ProviderError
-from . import presenters
+from . import offers, presenters
 
 STR = serializers.CharField
 INT = serializers.IntegerField
@@ -44,8 +44,11 @@ def _paginate(request, queryset, presenter, key='results', default_size=6):
 FlightResult = inline_serializer('FlightOffer', fields={
     'id': STR(), 'airline': STR(), 'from': STR(), 'to': STR(),
     'fromCode': STR(), 'toCode': STR(), 'departure': STR(), 'arrival': STR(),
+    'arrivalDayOffset': INT(), 'arrivalDate': STR(allow_null=True),
     'duration': STR(), 'price': STR(), 'priceValue': serializers.FloatField(),
-    'originalPrice': STR(), 'stops': STR(), 'class': STR(), 'rating': STR(), 'date': STR(),
+    'currency': STR(), 'originalPrice': STR(), 'stops': STR(), 'class': STR(),
+    'rating': STR(), 'date': STR(), 'available': serializers.BooleanField(),
+    'seatsAvailable': INT(allow_null=True),
 })
 HotelResult = inline_serializer('HotelOffer', fields={
     'id': STR(), 'name': STR(), 'location': STR(), 'price': STR(),
@@ -63,9 +66,11 @@ def _route_result(name):
     """A fresh RouteOffer schema (DRF binds child serializers, so never share)."""
     return inline_serializer(name, fields={
         'id': STR(), 'name': STR(), 'from': STR(), 'to': STR(), 'price': STR(),
-        'priceValue': serializers.FloatField(), 'originalPrice': STR(), 'departure': STR(),
-        'arrival': STR(), 'duration': STR(), 'rating': STR(),
+        'priceValue': serializers.FloatField(), 'currency': STR(), 'originalPrice': STR(),
+        'departure': STR(), 'arrival': STR(), 'arrivalDayOffset': INT(),
+        'arrivalDate': STR(allow_null=True), 'duration': STR(), 'rating': STR(),
         'amenities': serializers.ListField(child=STR()), 'date': STR(),
+        'available': serializers.BooleanField(),
     })
 
 
@@ -88,6 +93,9 @@ CarPageResponse = inline_serializer('CarPage', fields={
 })
 DestinationListResponse = inline_serializer('DestinationList', fields={
     'destinations': serializers.ListField(child=DestinationResult),
+})
+OfferResponse = inline_serializer('OfferResponse', fields={
+    'offer': serializers.DictField(),
 })
 
 
@@ -213,3 +221,18 @@ def cars(request):
 def destinations(request):
     qs = Destination.objects.filter(featured=True).order_by('city')
     return Response({'destinations': [presenters.destination_item(d) for d in qs]})
+
+
+@extend_schema(
+    tags=['Search'],
+    operation_id='revalidate_offer',
+    responses={200: OfferResponse},
+    summary='Revalidate a single offer (fresh price + availability).',
+)
+@api_view(['GET'])
+@throttle_classes([SearchThrottle])
+def revalidate_offer(request, offer_id):
+    offer = offers.get_offer(offer_id, date=request.GET.get('date'))
+    if offer is None:
+        return Response({'error': 'Offer not found or no longer available'}, status=404)
+    return Response({'offer': offer})

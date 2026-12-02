@@ -28,6 +28,7 @@ class Booking(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     payment = models.JSONField(default=dict, blank=True)
     total_price = models.FloatField()
+    idempotency_key = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -37,6 +38,13 @@ class Booking(models.Model):
             models.Index(fields=['user', '-created_at'], name='bookings_user_created_idx'),
             models.Index(fields=['status'], name='bookings_status_idx'),
             models.Index(fields=['type'], name='bookings_type_idx'),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'idempotency_key'],
+                condition=models.Q(idempotency_key__isnull=False),
+                name='uniq_booking_user_idempotency',
+            ),
         ]
 
     def __str__(self):

@@ -46,9 +46,10 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.github',
     'allauth.socialaccount.providers.facebook',
     'allauth.socialaccount.providers.instagram',
-    'allauth.socialaccount.providers.twitter',
+    'allauth.socialaccount.providers.twitter_oauth2',
 
     # Local apps
+    'api_v1',
     'accounts',
     'bookings',
     'catalog',
@@ -253,14 +254,16 @@ SOCIALACCOUNT_PROVIDERS = {
             'client_id': os.environ.get('FACEBOOK_CLIENT_ID', ''),
             'secret': os.environ.get('FACEBOOK_CLIENT_SECRET', ''),
         },
+        'SCOPE': ['email', 'public_profile'],
     },
     'instagram': {
         'APP': {
             'client_id': os.environ.get('INSTAGRAM_CLIENT_ID', ''),
             'secret': os.environ.get('INSTAGRAM_CLIENT_SECRET', ''),
         },
+        'SCOPE': ['user_profile', 'user_media'],
     },
-    'twitter': {
+    'twitter_oauth2': {
         'APP': {
             'client_id': os.environ.get('TWITTER_CLIENT_ID', ''),
             'secret': os.environ.get('TWITTER_CLIENT_SECRET', ''),
@@ -274,6 +277,11 @@ SOCIALACCOUNT_PROVIDERS = {
 FRANKFURTER_BASE_URL = os.environ.get('FRANKFURTER_BASE_URL', 'https://api.frankfurter.app')
 TRAVELPAYOUTS_TOKEN = os.environ.get('TRAVELPAYOUTS_TOKEN', '')
 AVIATIONSTACK_API_KEY = os.environ.get('AVIATIONSTACK_API_KEY', '')
+
+# ─── Commerce ────────────────────────────────────────────────────────────────
+# Inventory is held for a short window while the traveller completes checkout.
+HOLD_TTL_MINUTES = int(os.environ.get('HOLD_TTL_MINUTES', '10'))
+PAYMENT_WEBHOOK_SECRET = os.environ.get('PAYMENT_WEBHOOK_SECRET', '')
 
 # ─── drf-spectacular ─────────────────────────────────────────────────────────
 SPECTACULAR_SETTINGS = {

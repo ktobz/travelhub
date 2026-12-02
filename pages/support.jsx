@@ -18,9 +18,9 @@ const faqs = [
 ];
 
 const supportChannels = [
-  { icon: ChatBubbleLeftRightIcon, title: 'Live Chat', desc: 'Chat with us in real-time', badge: 'Avg. 2 min response', action: 'Start Chat', color: 'from-emerald-500 to-teal-600', available: true },
-  { icon: PhoneIcon, title: 'Phone Support', desc: '+1 (555) 123-4567', badge: '24/7 Available', action: 'Call Now', color: 'from-blue-500 to-indigo-600', available: true },
-  { icon: EnvelopeIcon, title: 'Email Us', desc: 'support@travelhub.com', badge: 'Reply within 2 hours', action: 'Send Email', color: 'from-violet-500 to-purple-600', available: true },
+  { icon: ChatBubbleLeftRightIcon, title: 'Live Chat', desc: 'Chat with us in real-time', badge: 'Avg. 2 min response', action: 'Start Chat', color: 'from-primary-500 to-primary-600', available: true },
+  { icon: PhoneIcon, title: 'Phone Support', desc: '+1 (555) 123-4567', badge: '24/7 Available', action: 'Call Now', color: 'from-primary-600 to-primary-700', available: true },
+  { icon: EnvelopeIcon, title: 'Email Us', desc: 'support@travelhub.com', badge: 'Reply within 2 hours', action: 'Send Email', color: 'from-primary-700 to-primary-800', available: true },
 ];
 
 const SupportPage = () => {
@@ -37,10 +37,11 @@ const SupportPage = () => {
     setSending(true);
     setError('');
     try {
-      await api.post('/api/contact', {
+      await api.post('/api/v1/support/tickets/', {
         name: `${contact.first_name} ${contact.last_name}`.trim(),
         email: contact.email,
         subject: contact.subject,
+        category: contact.subject.toLowerCase().includes('refund') ? 'refund' : 'general',
         message: contact.message,
       });
       setFormSubmitted(true);
@@ -62,7 +63,7 @@ const SupportPage = () => {
         <Navbar />
 
         {/* Hero */}
-        <section className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white overflow-hidden">
+        <section className="relative bg-gradient-to-br from-primary-700 via-primary-700 to-primary-900 text-white overflow-hidden">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-40"></div>
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
             <div className="text-center max-w-3xl mx-auto">
@@ -92,7 +93,7 @@ const SupportPage = () => {
                   <h3 className="text-xl font-bold text-gray-900 mb-2">{channel.title}</h3>
                   <p className="text-gray-500 mb-2">{channel.desc}</p>
                   <span className="inline-block bg-green-50 text-green-700 text-xs font-medium px-2.5 py-1 rounded-full mb-5">{channel.badge}</span>
-                  <button className="text-sm font-semibold text-gray-900 hover:text-indigo-600 flex items-center transition-colors">
+                  <button className="text-sm font-semibold text-gray-900 hover:text-primary-600 flex items-center transition-colors">
                     {channel.action} <ArrowRightIcon className="h-4 w-4 ml-1" />
                   </button>
                 </div>
@@ -150,7 +151,7 @@ const SupportPage = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
                       <textarea rows="4" required value={contact.message} onChange={(e) => setContact({ ...contact, message: e.target.value })} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow shadow-sm" placeholder="How can we help?"></textarea>
                     </div>
-                    <button type="submit" disabled={sending} className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-lg shadow-indigo-500/20 flex items-center justify-center disabled:opacity-60">
+                    <button type="submit" disabled={sending} className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold py-3.5 rounded-xl hover:from-primary-700 hover:to-primary-800 transition-all shadow-brand flex items-center justify-center disabled:opacity-60">
                       <EnvelopeIcon className="h-5 w-5 mr-2" /> {sending ? 'Sending…' : 'Send Message'}
                     </button>
                   </form>

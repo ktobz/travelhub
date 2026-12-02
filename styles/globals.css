@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800;900&family=Radio+Canada+Big:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,9 +8,21 @@
   html {
     scroll-behavior: smooth;
   }
-  
+
   body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Radio Canada Big', system-ui, sans-serif;
+    background-color: #F7FAFC;
+    color: #0D2247;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Red Hat Display', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  code, kbd, samp, pre, .font-mono {
+    font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -64,7 +76,11 @@
   }
 
   .glass-dark {
-    @apply bg-gray-900/70 backdrop-blur-md border border-gray-700/30 shadow-lg;
+    @apply bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 text-white;
+  }
+
+  .surface-card {
+    @apply bg-white rounded-2xl border border-navy-100/70 shadow-sm;
   }
 
   .glass-card {

@@ -16,11 +16,13 @@ from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from bookings.models import Booking
 from bookings.serializers import BookingSerializer
 from config.throttling import AuthThrottle
-from .jwt import access_token_for_user
+from .jwt import access_token_for_user, get_tokens_for_user
 from .models import User
 from .serializers import (
     ExchangeSerializer,
@@ -37,6 +39,7 @@ PublicUser = inline_serializer(
         'name': serializers.CharField(),
         'email': serializers.EmailField(),
         'avatar': serializers.URLField(allow_null=True),
+        'isStaff': serializers.BooleanField(),
     },
 )
 
@@ -45,7 +48,22 @@ AuthResponse = inline_serializer(
     fields={
         'message': serializers.CharField(),
         'token': serializers.CharField(),
+        'refreshToken': serializers.CharField(),
         'user': PublicUser,
+    },
+)
+RefreshRequest = inline_serializer(
+    'RefreshRequest',
+    fields={
+        'refreshToken': serializers.CharField(required=False),
+        'refresh': serializers.CharField(required=False),
+    },
+)
+RefreshResponse = inline_serializer(
+    'RefreshResponse',
+    fields={
+        'token': serializers.CharField(),
+        'refreshToken': serializers.CharField(),
     },
 )
 
@@ -95,10 +113,12 @@ def register(request):
         return _error('User already exists', 400)
 
     user = User.objects.create_user(email=email, password=password, name=name)
+    tokens = get_tokens_for_user(user)
 
     return Response({
         'message': 'User registered successfully',
-        'token': access_token_for_user(user),
+        'token': tokens['access'],
+        'refreshToken': tokens['refresh'],
         'user': build_public_user(user),
     }, status=201)
 
@@ -127,11 +147,34 @@ def login(request):
     if not user.check_password(password):
         return _error('Invalid credentials', 401)
 
+    tokens = get_tokens_for_user(user)
     return Response({
         'message': 'Login successful',
-        'token': access_token_for_user(user),
+        'token': tokens['access'],
+        'refreshToken': tokens['refresh'],
         'user': build_public_user(user),
     })
+
+
+@extend_schema(
+    tags=['Auth'],
+    request=RefreshRequest,
+    responses={200: RefreshResponse},
+    summary='Exchange a refresh token for a new access token',
+)
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
+def refresh_access_token(request):
+    raw = (request.data.get('refreshToken') or request.data.get('refresh') or '').strip()
+    if not raw:
+        return _error('refreshToken is required', 400)
+    try:
+        refresh = RefreshToken(raw)
+        access = str(refresh.access_token)
+    except TokenError:
+        return _error('Invalid or expired refresh token', 401)
+    return Response({'token': access, 'refreshToken': raw})
 
 
 @extend_schema(tags=['Auth'], request=None, responses={200: MessageResponse}, summary='Log out')
@@ -168,7 +211,13 @@ def me(request):
     responses={200: UserUpdateResponse},
     summary='Update a user profile',
 )
-@api_view(['GET', 'PUT'])
+@extend_schema(
+    tags=['Users'],
+    methods=['DELETE'],
+    responses={200: MessageResponse},
+    summary='Delete the authenticated user account',
+)
+@api_view(['GET', 'PUT', 'DELETE'])
 @permission_classes([AllowAny])
 def user_detail(request, user_id):
     user = _get_user_or_none(user_id)
@@ -182,8 +231,14 @@ def user_detail(request, user_id):
 
     if not request.user.is_authenticated:
         return _error('Authentication credentials were not provided.', 401)
-    if user.id != request.user.id:
+    if user.id != request.user.id and not request.user.is_staff:
         return _error('Not authorized to update this user', 403)
+
+    if request.method == 'DELETE':
+        if user.id != request.user.id and not request.user.is_staff:
+            return _error('Not authorized to delete this user', 403)
+        user.delete()
+        return Response({'message': 'Account deleted'})
 
     name = request.data.get('name')
     avatar = request.data.get('avatar')
@@ -419,7 +474,17 @@ PROVIDER_LABELS = {
     'github': 'GitHub',
     'facebook': 'Facebook',
     'instagram': 'Instagram',
-    'twitter': 'X / Twitter',
+    'twitter_oauth2': 'X / Twitter',
+}
+
+# Provider id -> env var names (the allauth provider id for X is `twitter_oauth2`
+# but the .env vars keep the shorter TWITTER_* prefix).
+PROVIDER_ENV = {
+    'google': ('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'),
+    'github': ('GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'),
+    'facebook': ('FACEBOOK_CLIENT_ID', 'FACEBOOK_CLIENT_SECRET'),
+    'instagram': ('INSTAGRAM_CLIENT_ID', 'INSTAGRAM_CLIENT_SECRET'),
+    'twitter_oauth2': ('TWITTER_CLIENT_ID', 'TWITTER_CLIENT_SECRET'),
 }
 
 
@@ -444,11 +509,17 @@ def social_providers(request):
             and not client_id.startswith('your-')
             and not secret.startswith('your-')
         )
+        env_names = PROVIDER_ENV.get(provider, (f'{provider.upper()}_CLIENT_ID', f'{provider.upper()}_CLIENT_SECRET'))
+        if provider == 'google':
+            # Google uses our custom Authorization Code flow, not allauth.
+            callback_url = settings.GOOGLE_REDIRECT_URI
+        else:
+            callback_url = f'{base}/accounts/{provider}/login/callback/'
         providers[provider] = {
             'configured': configured,
             'label': PROVIDER_LABELS.get(provider, provider.title()),
-            'callbackUrl': f'{base}/accounts/{provider}/login/callback/',
-            'env': [f'{provider.upper()}_CLIENT_ID', f'{provider.upper()}_CLIENT_SECRET'],
+            'callbackUrl': callback_url,
+            'env': list(env_names),
         }
     return Response({'providers': providers})
 

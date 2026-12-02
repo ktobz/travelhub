@@ -121,3 +121,38 @@ class GoogleOAuthTests(TestCase):
         data = response.json()
         self.assertIn('providers', data)
         self.assertIn('google', data['providers'])
+
+
+class TokenRefreshTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email='refresh@example.com', password='secret123', name='Refresh'
+        )
+
+    def test_login_returns_refresh_token_and_refresh_issues_access_token(self):
+        login = self.client.post(
+            '/api/auth/login',
+            {'email': 'refresh@example.com', 'password': 'secret123'},
+            format='json',
+        )
+        self.assertEqual(login.status_code, 200)
+        refresh_token = login.json()['refreshToken']
+        access_token = login.json()['token']
+
+        refreshed = self.client.post(
+            '/api/auth/refresh', {'refreshToken': refresh_token}, format='json'
+        )
+        self.assertEqual(refreshed.status_code, 200)
+        self.assertTrue(refreshed.json()['token'])
+        self.assertTrue(access_token)
+
+    def test_invalid_refresh_token_is_rejected(self):
+        response = self.client.post(
+            '/api/auth/refresh', {'refreshToken': 'not-a-real-token'}, format='json'
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_missing_refresh_token_is_a_bad_request(self):
+        response = self.client.post('/api/auth/refresh', {}, format='json')
+        self.assertEqual(response.status_code, 400)

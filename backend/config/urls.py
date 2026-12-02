@@ -23,6 +23,9 @@ urlpatterns = [
     path('api-docs', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/schema', SpectacularAPIView.as_view(), name='schema'),
 
+    # Versioned public API (preferred surface for the frontend).
+    path('api/v1/', include('api_v1.urls')),
+
     # Application REST API (all endpoints live under /api/)
     path('api/', include('accounts.urls')),
     path('api/', include('bookings.urls')),

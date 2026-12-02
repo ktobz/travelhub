@@ -4,7 +4,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import api from '../../lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
+const API_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
 
 const PROVIDERS = [
   {
@@ -47,7 +48,7 @@ const PROVIDERS = [
     ),
   },
   {
-    id: 'twitter',
+    id: 'twitter_oauth2',
     label: 'X / Twitter',
     icon: (
       <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-black">
@@ -96,6 +97,7 @@ export default function SignInPage() {
     try {
       const { data } = await api.post('/api/auth/login', { email, password });
       localStorage.setItem('token', data.token);
+      if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
       localStorage.setItem('user', JSON.stringify(data.user));
       setSuccess('Signed in successfully! Redirecting…');
       setTimeout(() => { window.location.href = router.query.callbackUrl || '/'; }, 800);
@@ -118,7 +120,9 @@ export default function SignInPage() {
       return;
     }
     setBusyProvider(providerId);
-    window.location.href = `${API_URL}/accounts/${providerId}/login/?process=login&next=/api/auth/social-complete`;
+    window.location.href = providerId === 'google'
+      ? `${API_URL}/api/auth/google`
+      : `${API_URL}/accounts/${providerId}/login/?process=login&next=/api/auth/social-complete`;
   };
 
   return (
@@ -128,7 +132,7 @@ export default function SignInPage() {
         <meta name="description" content="Sign in to TravelHub to book flights, hotels, trains, buses, and car rentals worldwide." />
       </Head>
 
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4">
+      <div className="min-h-screen bg-surface flex flex-col items-center justify-center px-4">
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors mb-6">

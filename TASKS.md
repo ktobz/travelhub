@@ -114,10 +114,9 @@ credentials (see Blockers below).
 
 ## 4. Blockers (need the user)
 
-- **Real OAuth credentials** â€” `.env` still has placeholder
-  `your-google-client-id`. Google sign-in shows `invalid_client` until a real
-  client is created in [Google Cloud Console](https://console.cloud.google.com).
-  Required redirect URI: `http://localhost:5050/accounts/google/login/callback/`.
+- ~~**Real OAuth credentials**~~ â€” resolved. Google credentials are set and the
+  sign-in UI uses the custom `/api/auth/google` flow; the registered redirect URI
+  is `http://localhost:5050/api/auth/google/callback`.
 - **Facebook / Instagram / X** OAuth require developer apps + app review.
 
 ### Social login handling (what was added)
@@ -128,9 +127,9 @@ credentials (see Blockers below).
   render a **"Setup required"** badge on unconfigured providers instead of
   bouncing the user to Google's confusing `invalid_client` page. Clicking one
   shows an in-app message with the exact env vars + redirect URI.
-- To enable Google sign-in: set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in
-  `.env` (repo root), restart the backend, and add the redirect URI above to the
-  Google Cloud Console OAuth client.
+- Google sign-in uses the custom `/api/auth/google` start route (not the allauth
+  `/accounts/google/login/` route) so its `redirect_uri` matches the value
+  registered in Google Cloud Console.
 
 ---
 
@@ -150,9 +149,9 @@ npm run dev
 
 ---
 
-## 6. Production Build — Phase Log
+## 6. Production Build ï¿½ Phase Log
 
-### Phase 1 — Backend data model ?
+### Phase 1 ï¿½ Backend data model ?
 - New apps: `catalog`, `content`, `engagement`, `integrations`.
 - Models with indexes + DB constraints: Destination, Airline, FlightRoute, Hotel,
   HotelRoom, TrainRoute, BusRoute, CarModel, CarRental, Deal, Review, BlogPost,
@@ -163,7 +162,7 @@ npm run dev
   30 hotels, 15 train + 9 bus routes, 96 car rentals, 16 deals) and
   `manage.py seed_content` (6 real blog articles, 5 proper legal documents).
 
-### Phase 2 — API completeness ?
+### Phase 2 ï¿½ API completeness ?
 - `search` + `deals` rewritten to be ORM-backed (no procedural generators),
   preserving the exact frontend JSON contract and pagination metadata.
 - New endpoints: `/api/blog`, `/api/blog/<slug>`, `/api/legal`, `/api/legal/<slug>`,
@@ -175,7 +174,7 @@ npm run dev
   (FX) + Open-Meteo (weather/geocoding); optional Travelpayouts adapter.
 - 35 endpoints, drf-spectacular schema clean (no warnings).
 
-### Bug fix — stale JWT (fixed)
+### Bug fix ï¿½ stale JWT (fixed)
 - A leftover token from the old Express backend was sent on every request, and DRF
   returns 401 for an invalid token even on public endpoints ? "No deals found" and
   Swagger "Fetch error Unauthorized".
@@ -183,7 +182,7 @@ npm run dev
   sends valid tokens and transparently clears + retries anonymously on 401 (excluding
   auth endpoints); `/api-docs` no longer sends credentials to the public schema fetch.
 
-### Phase 3 — Security & rate limiting ?
+### Phase 3 ï¿½ Security & rate limiting ?
 - Env-driven `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`.
 - Security headers: SSL redirect, HSTS, secure/HttpOnly/SameSite cookies, nosniff,
   frame DENY, referrer policy, proxy SSL header (env-toggleable for local HTTP).
@@ -194,7 +193,7 @@ npm run dev
 - Fixed a real bug: `MAILERS` is not a Django setting ? replaced with env-driven
   `EMAIL_BACKEND` + `DEFAULT_FROM_EMAIL` (was silently defaulting to SMTP).
 
-### Phase 4 — Frontend real pages ?
+### Phase 4 ï¿½ Frontend real pages ?
 - Data-driven, modern pages: `/blog` + `/blog/[slug]`, `/currency`, `/giftcards`,
   `/maps` (OSM/Leaflet + live flights), and legal pages `/terms` `/privacy`
   `/refund` `/cookies` (rendered from the API).
@@ -205,21 +204,21 @@ npm run dev
   footer links fixed; added Cookie Policy.
 - Removed orphaned, inaccurate `types/api.d.ts` (no tsconfig; wrong shapes).
 
-### Phase 5 — Docker, deploy & CI/CD ?
+### Phase 5 ï¿½ Docker, deploy & CI/CD ?
 - Hardened `backend/Dockerfile` (non-root, `curl` healthcheck) + entrypoint that
   runs `migrate` + `collectstatic` then Gunicorn.
 - `docker-compose.yml`: Postgres + Redis (health-gated) + backend + frontend.
 - `render.yaml` blueprint (Docker API on Render) + Neon Postgres via `POSTGRES_*`.
 - `netlify.toml` fixed (Next.js plugin, env-driven API URL) + `vercel.json`.
-- `.github/workflows/ci.yml` — backend check/migrations/tests + frontend build.
+- `.github/workflows/ci.yml` ï¿½ backend check/migrations/tests + frontend build.
 - `.gitattributes` (LF for shell/Docker), `.env.example` extended; `.gitignore`
   now ignores `.env`, logs and Django artifacts.
 
-### Phase 6 — Documentation ?
+### Phase 6 ï¿½ Documentation ?
 - `docs/BACKEND.md` (data model, ORM, REST, CRUD, security, throttling,
   integrations, Docker, CI/CD, AWS), `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`.
 
-### Phase 7 — Repo hygiene ?
+### Phase 7 ï¿½ Repo hygiene ?
 - README rewritten (stack, quickstart, config, API map, docs links).
 
 ### Amadeus fix

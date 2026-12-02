@@ -43,6 +43,12 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def populate_user(self, request, sociallogin, data):
         user = super().populate_user(request, sociallogin, data)
+        # X and Instagram do not return an email. Synthesize a stable, unique
+        # address so our email-based User model can persist the account.
+        if not getattr(user, 'email', ''):
+            provider = (getattr(sociallogin.account, 'provider', 'social') or 'social').replace('_', '-')
+            uid = str(getattr(sociallogin.account, 'uid', '') or '').strip()
+            user.email = f'{provider}-{uid}@social.travelhub.com'
         name = data.get('name') or ''
         if not name:
             name = ' '.join(p for p in [data.get('first_name'), data.get('last_name')] if p).strip()

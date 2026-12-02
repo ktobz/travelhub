@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Allow a separate build output dir so `next build` can run while `next dev`
+  // is serving (they otherwise race over `.next` on Windows).
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.cache = false;
+    }
+    return config;
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },

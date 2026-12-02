@@ -39,6 +39,27 @@ def stops_label(stops):
     return f'{stops} stop' + ('s' if stops > 1 else '')
 
 
+def arrival_day_offset(departure_time, minutes, arrival_time=None):
+    """Calendar days crossed between departure and arrival (0, 1, ...)."""
+    if departure_time is None:
+        return 0
+    if arrival_time is not None:
+        dep = departure_time.hour * 60 + departure_time.minute
+        arr = arrival_time.hour * 60 + arrival_time.minute
+        return 1 if arr < dep else 0
+    total = departure_time.hour * 60 + departure_time.minute + int(minutes or 0)
+    return total // (24 * 60)
+
+
+def arrival_date(date_str, offset):
+    """Shift a ``YYYY-MM-DD`` calendar date by ``offset`` days."""
+    try:
+        base = datetime.strptime(date_str, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return None
+    return (base + timedelta(days=int(offset or 0))).isoformat()
+
+
 def resolve_destination(value):
     """Resolve a free-text city/code into a Destination, or None."""
     if not value:
@@ -73,11 +94,17 @@ def live_flight_offer(offer, origin, destination, date=None, airline_names=None)
         'class': 'economy',
         'rating': '—',
         'date': (dep[:10] or date or today_iso()),
+        'arrivalDayOffset': 0,
+        'arrivalDate': dep[:10] or date or today_iso(),
+        'available': True,
+        'seatsAvailable': None,
         'live': True,
     }
 
 
 def flight_offer(route, date=None):
+    day = date or today_iso()
+    offset = arrival_day_offset(route.departure_time, route.duration_minutes, route.arrival_time)
     return {
         'id': f'FL-{route.id}',
         'airline': route.airline.name,
@@ -91,20 +118,27 @@ def flight_offer(route, date=None):
             if route.arrival_time
             else add_minutes(route.departure_time, route.duration_minutes)
         ),
+        'arrivalDayOffset': offset,
+        'arrivalDate': arrival_date(day, offset),
         'duration': fmt_duration(route.duration_minutes),
         'price': money(route.base_price),
         'priceValue': float(route.base_price),
+        'currency': route.currency,
         'originalPrice': money(route.base_price * MULTIPLIER),
         'stops': stops_label(route.stops),
         'class': route.cabin_class,
         'rating': str(route.rating),
-        'date': date or today_iso(),
+        'date': day,
+        'available': route.seats_available > 0,
+        'seatsAvailable': route.seats_available,
     }
 
 
 def hotel_item(hotel):
     return {
         'id': f'HT-{hotel.id}',
+        'available': True,
+        'currency': 'USD',
         'name': hotel.name,
         'location': f'{hotel.destination.city}, {hotel.destination.country}',
         'price': money(hotel.price_per_night),
@@ -123,6 +157,8 @@ def car_item(rental):
     model = rental.car_model
     return {
         'id': f'CR-{rental.id}',
+        'available': True,
+        'currency': 'USD',
         'company': rental.company,
         'carType': model.get_category_display(),
         'name': f'{model.make} {model.model}',
@@ -140,6 +176,8 @@ def car_item(rental):
 
 
 def _route_item(prefix, route, date=None):
+    day = date or today_iso()
+    offset = arrival_day_offset(route.departure_time, route.duration_minutes)
     return {
         'id': f'{prefix}-{route.id}',
         'name': route.operator,
@@ -147,13 +185,17 @@ def _route_item(prefix, route, date=None):
         'to': f'{route.destination.city} ({route.destination.code})',
         'price': money(route.base_price),
         'priceValue': float(route.base_price),
+        'currency': 'USD',
         'originalPrice': money(route.base_price * Decimal('1.3')),
         'departure': route.departure_time.strftime('%H:%M'),
         'arrival': add_minutes(route.departure_time, route.duration_minutes),
+        'arrivalDayOffset': offset,
+        'arrivalDate': arrival_date(day, offset),
         'duration': fmt_duration(route.duration_minutes),
         'rating': str(route.rating),
         'amenities': route.amenities or [],
-        'date': date or today_iso(),
+        'date': day,
+        'available': True,
     }
 
 

@@ -2,12 +2,14 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronDownIcon, MagnifyingGlassIcon as SearchIcon, UserIcon, GlobeAltIcon, HeartIcon, XMarkIcon, CodeBracketIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 import { PlaneIcon, HotelIcon, CarIcon, MapIcon, TrainIcon, BusIcon, SparklesIcon, Building2Icon, LifeBuoyIcon, ShieldCheckIcon } from 'lucide-react';
 import { useCart } from '../lib/cart';
+import { clearAuth } from '../lib/auth';
+import { SUPPORTED_CURRENCIES, useCurrency } from '../lib/currency';
 
 const MEGA_TABS = {
   travel: {
     label: 'Travel',
     items: [
-      { icon: PlaneIcon, label: 'Flights', desc: 'Find the best airfares', href: '/flights' },
+      { icon: PlaneIcon, label: 'Flights', desc: 'Find the best airfares', href: '/search' },
       { icon: HotelIcon, label: 'Hotels', desc: 'Stays worldwide', href: '/hotels' },
       { icon: TrainIcon, label: 'Trains', desc: 'Comfortable rail travel', href: '/trains' },
       { icon: BusIcon, label: 'Buses', desc: 'Affordable journeys', href: '/buses' },
@@ -39,6 +41,7 @@ const Navbar = () => {
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('travel');
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -47,6 +50,7 @@ const Navbar = () => {
   const [localUser, setLocalUser] = useState(null);
 
   const { itemCount } = useCart();
+  const { currency, setCurrency } = useCurrency();
 
   const languages = ['EN', 'ES', 'FR', 'DE', 'JP'];
   const megaRef = useRef(null);
@@ -56,6 +60,7 @@ const Navbar = () => {
   const closeAllPopups = useCallback(() => {
     setMegaOpen(false);
     setIsLangOpen(false);
+    setIsCurrencyOpen(false);
     setIsSearchOpen(false);
   }, []);
 
@@ -83,9 +88,8 @@ const Navbar = () => {
 
   const currentUser = localUser;
 
-  const handleSignOut = async () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+  const handleSignOut = () => {
+    clearAuth();
     setLocalUser(null);
     setMobileOpen(false);
     window.location.href = '/';
@@ -95,7 +99,7 @@ const Navbar = () => {
     e.preventDefault();
     if (searchQuery.trim()) {
       setIsSearchOpen(false);
-      window.location.href = `/flights?to=${encodeURIComponent(searchQuery.trim())}`;
+      window.location.href = `/search?to=${encodeURIComponent(searchQuery.trim())}`;
     }
   };
 
@@ -209,7 +213,7 @@ const Navbar = () => {
             {/* Language */}
             <div className="relative">
               <button
-                onClick={() => { setIsLangOpen(!isLangOpen); setIsSearchOpen(false); }}
+                onClick={() => { setIsLangOpen(!isLangOpen); setIsSearchOpen(false); setIsCurrencyOpen(false); }}
                 className="p-2 text-gray-600 hover:text-primary-600 transition-colors flex items-center text-xs font-semibold"
               >
                 <GlobeAltIcon className="h-5 w-5" />
@@ -221,6 +225,32 @@ const Navbar = () => {
                     <button key={lang} onClick={() => { setLanguage(lang); setIsLangOpen(false); }}
                       className={`block w-full text-left px-4 py-2 text-sm transition-colors ${lang === language ? 'font-semibold text-primary-600 bg-primary-50' : 'text-gray-700 hover:bg-gray-50'}`}>
                       {lang === 'EN' ? 'English' : lang === 'ES' ? 'Español' : lang === 'FR' ? 'Français' : lang === 'DE' ? 'Deutsch' : '日本語'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Currency */}
+            <div className="relative">
+              <button
+                onClick={() => { setIsCurrencyOpen(!isCurrencyOpen); setIsLangOpen(false); setIsSearchOpen(false); }}
+                className="px-2 py-2 text-gray-600 hover:text-primary-600 transition-colors text-xs font-bold font-mono tabular-nums"
+                aria-label="Change currency"
+              >
+                {currency}
+              </button>
+              {isCurrencyOpen && (
+                <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-xl border border-gray-100 py-1 z-50 animate-slideDown">
+                  {SUPPORTED_CURRENCIES.map((code) => (
+                    <button
+                      key={code}
+                      onClick={() => { setCurrency(code); setIsCurrencyOpen(false); }}
+                      className={`block w-full text-left px-4 py-2 text-sm font-mono tabular-nums transition-colors ${
+                        code === currency ? 'font-semibold text-primary-600 bg-primary-50' : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      {code}
                     </button>
                   ))}
                 </div>
@@ -260,10 +290,34 @@ const Navbar = () => {
                     <UserIcon className="h-4 w-4 text-primary-600" />
                   </span>
                 )}
-                <span className="text-sm font-semibold text-gray-700 max-w-[8rem] truncate hidden xl:inline">
+                <span className="text-sm font-semibold text-gray-700 max-w-[8rem] truncate hidden lg:inline">
                   Hi, {currentUser.name?.split(' ')[0]}
                 </span>
-                <button onClick={handleSignOut} className="text-xs font-medium text-gray-500 hover:text-red-500 transition-colors hidden xl:inline">
+                {currentUser.isStaff ? (
+                  <a
+                    href="/admin-ops"
+                    className="text-xs font-semibold text-gray-600 hover:text-primary-700 hover:bg-primary-50 px-2.5 py-1.5 rounded-lg transition-colors"
+                  >
+                    Admin
+                  </a>
+                ) : null}
+                <a
+                  href="/account"
+                  className="text-xs font-semibold text-gray-600 hover:text-primary-700 hover:bg-primary-50 px-2.5 py-1.5 rounded-lg transition-colors"
+                >
+                  Account
+                </a>
+                <a
+                  href="/trips"
+                  className="text-xs font-semibold text-primary-700 hover:text-primary-800 hover:bg-primary-50 px-2.5 py-1.5 rounded-lg transition-colors"
+                >
+                  My trips
+                </a>
+                <button
+                  onClick={handleSignOut}
+                  className="text-xs font-semibold text-gray-500 hover:text-red-500 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition-colors"
+                  title="Sign out"
+                >
                   Logout
                 </button>
               </div>
@@ -346,7 +400,7 @@ const Navbar = () => {
 
               <div className="border-t border-gray-100 my-3"></div>
 
-              <a href="/flights" onClick={() => setMobileOpen(false)} className="flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-primary-50 transition-colors">
+              <a href="/search" onClick={() => setMobileOpen(false)} className="flex items-center space-x-3 px-3 py-3 rounded-lg text-gray-700 hover:bg-primary-50 transition-colors">
                 <div className="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center">
                   <PlaneIcon className="h-4 w-4 text-primary-600" />
                 </div>
@@ -378,6 +432,17 @@ const Navbar = () => {
                     </span>
                     <p className="text-sm font-semibold text-gray-700">{currentUser.name}</p>
                   </div>
+                  {currentUser.isStaff ? (
+                    <a href="/admin-ops" onClick={() => setMobileOpen(false)} className="block w-full py-3 text-center text-sm font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                      Operations dashboard
+                    </a>
+                  ) : null}
+                  <a href="/account" onClick={() => setMobileOpen(false)} className="block w-full py-3 text-center text-sm font-semibold text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                    Account
+                  </a>
+                  <a href="/trips" onClick={() => setMobileOpen(false)} className="block w-full py-3 text-center text-sm font-semibold text-primary-700 bg-primary-50 rounded-lg hover:bg-primary-100 transition-colors">
+                    My trips
+                  </a>
                   <button onClick={handleSignOut} className="w-full py-3 text-sm font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
                     Sign Out
                   </button>

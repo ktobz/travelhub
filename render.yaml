@@ -58,10 +58,18 @@ services:
       - key: CSRF_TRUSTED_ORIGINS
         sync: false
 
+      # ── Commerce ──
+      - key: HOLD_TTL_MINUTES
+        value: "10"
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+
       # ── Optional provider keys ──
       - key: TRAVELPAYOUTS_TOKEN
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
         sync: false

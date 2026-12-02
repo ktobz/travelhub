@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path('auth/register', views.register),
     path('auth/login', views.login),
+    path('auth/refresh', views.refresh_access_token),
     path('auth/logout', views.logout),
     path('auth/me', views.me),
     path('auth/social-complete', views.social_complete),

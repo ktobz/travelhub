@@ -9,6 +9,7 @@ def build_public_user(user, include_bookings=False, include_preferences=False):
         'name': user.name,
         'email': user.email,
         'avatar': user.avatar,
+        'isStaff': bool(user.is_staff or user.is_superuser),
     }
     if include_preferences:
         data['preferences'] = user.preferences or {}

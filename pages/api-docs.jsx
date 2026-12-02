@@ -7,8 +7,9 @@ import Footer from '../components/Footer';
 import { getValidToken } from '../lib/auth';
 import 'swagger-ui-react/swagger-ui.css';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
-const SCHEMA_URL = `${API_BASE_URL}/api-docs.json`;
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || '';
+const SCHEMA_URL = `${API_BASE_URL}/api/schema`;
 
 const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
   ssr: false,

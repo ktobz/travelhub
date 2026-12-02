@@ -9,4 +9,5 @@ urlpatterns = [
     path('search/buses', views.buses),
     path('search/cars', views.cars),
     path('destinations', views.destinations),
+    path('offers/<str:offer_id>', views.revalidate_offer),
 ]

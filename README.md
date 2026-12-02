@@ -124,3 +124,6 @@ npm run build      # frontend production build
 ## License
 
 MIT
+
+## Social sign-in setup
+See [`docs/OAUTH_SETUP.md`](docs/OAUTH_SETUP.md) for step-by-step Google, GitHub, Facebook, Instagram and X/Twitter OAuth configuration (callback URLs, scopes, and `.env` variables).

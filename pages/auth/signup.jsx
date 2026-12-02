@@ -4,7 +4,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import api from '../../lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
+const API_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5050';
 
 const PROVIDERS = [
   {
@@ -42,7 +43,7 @@ const PROVIDERS = [
     ),
   },
   {
-    id: 'twitter', label: 'X / Twitter',
+    id: 'twitter_oauth2', label: 'X / Twitter',
     icon: (
       <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 fill-black">
         <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
@@ -93,6 +94,7 @@ export default function SignUpPage() {
     try {
       const { data } = await api.post('/api/auth/register', { name, email, password });
       localStorage.setItem('token', data.token);
+      if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
       localStorage.setItem('user', JSON.stringify(data.user));
       setSuccess('Account created! Redirecting…');
       setTimeout(() => { window.location.href = '/'; }, 800);
@@ -115,7 +117,9 @@ export default function SignUpPage() {
       return;
     }
     setBusyProvider(providerId);
-    window.location.href = `${API_URL}/accounts/${providerId}/login/?process=login&next=/api/auth/social-complete`;
+    window.location.href = providerId === 'google'
+      ? `${API_URL}/api/auth/google`
+      : `${API_URL}/accounts/${providerId}/login/?process=login&next=/api/auth/social-complete`;
   };
 
   return (
@@ -125,7 +129,7 @@ export default function SignUpPage() {
         <meta name="description" content="Join TravelHub to book flights, hotels, trains, buses, and car rentals worldwide." />
       </Head>
 
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4">
+      <div className="min-h-screen bg-surface flex flex-col items-center justify-center px-4">
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <Link href="/" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 transition-colors mb-6">

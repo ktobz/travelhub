@@ -6,6 +6,7 @@ import Footer from '../components/Footer';
 import Pagination from '../components/Pagination';
 import api from '../lib/api';
 import { useCart } from '../lib/cart';
+import { useCurrency } from '../lib/currency';
 import { ClockIcon, FireIcon, TagIcon, StarIcon } from '@heroicons/react/24/outline';
 import { SparklesIcon, PlaneIcon, HotelIcon, CarIcon } from 'lucide-react';
 
@@ -18,7 +19,9 @@ const DealsPage = () => {
   const [meta, setMeta] = useState({ page: 1, pages: 1, total: 0 });
   const [activeCategory, setActiveCategory] = useState('All');
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
   const { addItem } = useCart();
+  const { format } = useCurrency();
   const [subEmail, setSubEmail] = useState('');
   const [subState, setSubState] = useState({ loading: false, error: '', ok: '' });
 
@@ -26,7 +29,7 @@ const DealsPage = () => {
     e.preventDefault();
     setSubState({ loading: true, error: '', ok: '' });
     try {
-      await api.post('/api/newsletter/subscribe', { email: subEmail, source: 'deals-page' });
+      await api.post('/api/v1/alerts/', { email: subEmail });
       setSubState({ loading: false, error: '', ok: "You're subscribed. Watch your inbox for exclusive deals." });
       setSubEmail('');
     } catch (err) {
@@ -40,17 +43,19 @@ const DealsPage = () => {
 
   const loadDeals = async (cat, page = 1) => {
     setLoading(true);
+    setApiError('');
     try {
       const params = new URLSearchParams();
       const mapped = categoryMap[cat];
       if (mapped) params.set('category', mapped);
       params.set('page', page);
       params.set('pageSize', 6);
-      const { data } = await api.get(`/api/deals?${params.toString()}`);
+      const { data } = await api.get(`/api/v1/deals/?${params.toString()}`);
       setDeals(data.deals);
       setMeta({ page: data.page, pages: data.pages, total: data.total });
-    } catch {
+    } catch (err) {
       setDeals([]);
+      setApiError(err.response?.data?.error || 'We could not load deals. Please check your connection and try again.');
     }
     finally { setLoading(false); }
   };
@@ -102,11 +107,11 @@ const DealsPage = () => {
       <Head><title>Travel Deals - Exclusive Offers & Discounts</title></Head>
       <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <section className="bg-gradient-to-r from-red-500 to-orange-600 text-white py-16">
+        <section className="bg-gradient-to-br from-primary-600 to-primary-800 text-white py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="flex justify-center mb-4"><FireIcon className="h-12 w-12" /></div>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">Hot Deals & Exclusive Offers</h1>
-            <p className="text-xl text-red-100 max-w-2xl mx-auto">Save big on your next adventure with our limited-time deals and special promotions</p>
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">Deals &amp; Exclusive Offers</h1>
+            <p className="text-xl text-primary-50 max-w-2xl mx-auto">Save big on your next adventure with our limited-time deals and special promotions</p>
           </div>
         </section>
 
@@ -128,6 +133,12 @@ const DealsPage = () => {
             {loading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {[1,2,3,4,5,6].map(i => <div key={i} className="bg-white rounded-xl p-6 animate-pulse"><div className="h-40 bg-gray-200 rounded-lg mb-4"></div><div className="h-4 bg-gray-200 rounded w-2/3 mb-2"></div><div className="h-3 bg-gray-200 rounded w-1/2"></div></div>)}
+              </div>
+            ) : apiError ? (
+              <div className="text-center py-16">
+                <h3 className="text-xl font-semibold text-gray-800">Deals are temporarily unavailable</h3>
+                <p className="mt-1 text-gray-500">{apiError}</p>
+                <button onClick={() => loadDeals(activeCategory, 1)} className="btn-primary mt-4">Retry</button>
               </div>
             ) : deals.length === 0 ? (
               <div className="text-center py-16"><SparklesIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" /><h3 className="text-xl font-semibold text-gray-700">No deals found</h3><p className="text-gray-500">Check back soon for new offers</p></div>
@@ -153,7 +164,7 @@ const DealsPage = () => {
                         <p className="text-gray-600 text-sm mb-4">{deal.description}</p>
                         <div className="flex items-center justify-between mb-4">
                           <div>
-                            <div className="flex items-center space-x-2"><span className="text-gray-400 line-through text-sm">{deal.originalPrice}</span><span className="text-2xl font-bold text-primary-600">{deal.discountedPrice}</span></div>
+                            <div className="flex items-center space-x-2"><span className="text-gray-400 line-through text-sm">{deal.originalPrice}</span><span className="text-2xl font-bold text-primary-600">{format(deal.price, deal.currency)}</span></div>
                             <p className="text-xs text-gray-500 mt-1">{deal.bookings.toLocaleString()} people booked</p>
                           </div>
                         </div>
