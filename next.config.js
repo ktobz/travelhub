@@ -1,6 +1,20 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  // Deploy builds should only compile/ship the app; lint and type checks run in
+  // CI (`npm run lint`) rather than adding minutes to every Netlify deploy.
+  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: true },
+  swcMinify: true,
+  productionBrowserSourceMaps: false,
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
+  },
+  experimental: {
+    // Tree-shake icon/query barrels so route bundles (and build time) shrink.
+    optimizePackageImports: ['lucide-react', '@heroicons/react', '@headlessui/react', '@tanstack/react-query'],
+  },
   // Allow a separate build output dir so `next build` can run while `next dev`
   // is serving (they otherwise race over `.next` on Windows).
   distDir: process.env.NEXT_DIST_DIR || '.next',

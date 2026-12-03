@@ -5,6 +5,9 @@
 [build.environment]
   NODE_VERSION = "20"
   NEXT_TELEMETRY_DISABLED = "1"
+  NODE_OPTIONS = "--max-old-space-size=4096"
+  # Reuse the npm cache across builds and skip audit/funding network calls.
+  NPM_FLAGS = "--no-audit --no-fund --prefer-offline"
   # Same-origin API calls: the browser calls /api/* and pages/api/[...path].js
   # proxies to BACKEND_URL. Set BACKEND_URL in the Netlify UI.
   NEXT_PUBLIC_API_URL = ""
@@ -19,6 +22,12 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Immutable hashed assets — let the CDN/browser cache them forever.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # ─── Deploying the API ───────────────────────────────────────────────────────
 # Netlify hosts the Next.js frontend; Django must run on a Python host
