@@ -29,6 +29,17 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Allow the same-origin Swagger UI iframe to render the API docs.
+[[headers]]
+  for = "/api/v1/docs/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+
+[[headers]]
+  for = "/api/v1/docs"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+
 # ─── Deploying the API ───────────────────────────────────────────────────────
 # Netlify hosts the Next.js frontend; Django must run on a Python host
 # (Render, Railway, Fly, VPS). Set these in Netlify → Site settings →

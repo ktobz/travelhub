@@ -85,7 +85,7 @@ const InsurancePage = () => {
         <Navbar />
 
         {/* Hero */}
-        <section className="bg-gradient-to-br from-primary-700 to-luxury-700 text-white py-12">
+        <section className="bg-gradient-to-br from-primary-700 to-luxury-700 text-white py-16 md:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-white text-xs font-semibold uppercase tracking-widest mb-4">
               <ShieldCheckIcon className="h-4 w-4" />

@@ -116,10 +116,13 @@ export default async function handler(req, res) {
   }
 
   res.status(upstream.status);
+  const isDocsPath = /^\/api\/v1\/docs/.test(path);
   upstream.headers.forEach((value, key) => {
-    if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) {
-      res.setHeader(key, value);
-    }
+    const lower = key.toLowerCase();
+    if (['content-encoding', 'transfer-encoding', 'connection'].includes(lower)) return;
+    // Allow the same-origin Swagger UI iframe to render the docs route.
+    if (isDocsPath && lower === 'x-frame-options') return;
+    res.setHeader(key, value);
   });
   const buffer = Buffer.from(await upstream.arrayBuffer());
   res.send(buffer);

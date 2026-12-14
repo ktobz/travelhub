@@ -69,7 +69,7 @@ const TrainsPage = () => {
       <Head><title>Trains - TravelHub</title></Head>
       <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <section className="bg-gradient-to-br from-primary-600 to-luxury-600 text-white py-16">
+        <section className="bg-gradient-to-br from-primary-600 to-luxury-600 text-white py-16 md:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-8"><h1 className="text-4xl md:text-5xl font-bold mb-4">Journey by Rail</h1><p className="text-xl text-blue-100 max-w-2xl mx-auto">Experience the comfort and convenience of train travel</p></div>
             <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl p-6">

@@ -103,7 +103,7 @@ const CarsPage = () => {
         <Navbar />
 
         {/* ── Hero ── */}
-        <section className="relative overflow-hidden bg-slate-900 text-white py-10">
+        <section className="relative overflow-hidden bg-slate-900 text-white py-16 md:py-20">
           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600')] bg-cover bg-center opacity-20" />
           <div className="absolute inset-0 bg-gradient-to-br from-slate-950/95 via-slate-900/90 to-amber-900/40" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

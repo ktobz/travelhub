@@ -21,7 +21,7 @@ export default function ApiDocsPage() {
         <Navbar />
 
         <section className="bg-gradient-to-br from-primary-700 to-primary-900 text-white">
-          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h1 className="font-display text-3xl font-extrabold md:text-4xl">TravelHub API Reference</h1>

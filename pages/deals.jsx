@@ -107,7 +107,7 @@ const DealsPage = () => {
       <Head><title>Travel Deals - Exclusive Offers & Discounts</title></Head>
       <div className="min-h-screen bg-gray-50">
         <Navbar />
-        <section className="bg-gradient-to-br from-primary-600 to-primary-800 text-white py-16">
+        <section className="bg-gradient-to-br from-primary-600 to-primary-800 text-white py-16 md:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="flex justify-center mb-4"><FireIcon className="h-12 w-12" /></div>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">Deals &amp; Exclusive Offers</h1>
