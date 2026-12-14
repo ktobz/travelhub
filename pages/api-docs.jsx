@@ -2,10 +2,9 @@ import Head from 'next/head';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || '';
-const DOCS_URL = `${API_BASE_URL}/api/v1/docs/`;
-const SCHEMA_URL = `${API_BASE_URL}/api/schema`;
+// Same-origin so the docs work through the Netlify API proxy (and locally).
+const DOCS_URL = '/api/v1/docs/';
+const SCHEMA_URL = '/api/schema';
 
 export default function ApiDocsPage() {
   return (

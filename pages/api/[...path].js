@@ -1,9 +1,10 @@
 /**
  * Same-origin API proxy for deployments where the frontend and Django API live
- * on different origins (e.g. Netlify + Render/Railway).
+ * on different origins (e.g. Netlify + Render/tunnel).
  *
- * Set `BACKEND_URL` (server-side) to the Django origin. The browser then calls
- * `/api/...` on the site itself and this route forwards it, avoiding CORS.
+ * Set `BACKEND_URL` (server-side) to the Django origin. Optionally set
+ * `BACKEND_URL_FALLBACK` to a stable secondary tunnel; if the primary is down
+ * the request is retried against the fallback.
  */
 export const config = {
   api: {
@@ -11,34 +12,65 @@ export const config = {
   },
 };
 
-function resolveBackend(req) {
+const ATTEMPT_TIMEOUT_MS = 6000;
+
+function resolveBackends(req) {
   const candidates = [
     process.env.BACKEND_URL,
+    process.env.BACKEND_URL_FALLBACK,
     process.env.NEXT_PUBLIC_BACKEND_URL,
-    process.env.NEXT_PUBLIC_API_URL,
   ].filter(Boolean);
 
+  const backends = [];
   for (const candidate of candidates) {
     try {
       const url = new URL(candidate);
       // Never proxy back to the site itself (would loop).
-      if (url.host !== req.headers.host) return candidate.replace(/\/$/, '');
+      if (url.host !== req.headers.host) {
+        const normalized = candidate.replace(/\/$/, '');
+        if (!backends.includes(normalized)) backends.push(normalized);
+      }
     } catch {
       // Relative value — not a usable proxy target.
     }
   }
 
-  if (process.env.NODE_ENV !== 'production') return 'http://localhost:5050';
-  return '';
+  if (backends.length === 0 && process.env.NODE_ENV !== 'production') {
+    backends.push('http://localhost:5050');
+  }
+  return backends;
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export default async function handler(req, res) {
-  const backend = resolveBackend(req);
-  if (!backend) {
+  const backends = resolveBackends(req);
+  if (backends.length === 0) {
     return res.status(500).json({
       error: 'Backend not configured',
-      detail: 'Set BACKEND_URL (or NEXT_PUBLIC_BACKEND_URL / NEXT_PUBLIC_API_URL) to your Django API origin.',
+      detail: 'Set BACKEND_URL (or NEXT_PUBLIC_BACKEND_URL) to your Django API origin.',
     });
+  }
+
+  const headers = { ...req.headers };
+  ['host', 'connection', 'content-length', 'transfer-encoding', 'expect', 'upgrade'].forEach((key) => {
+    delete headers[key];
+  });
+  headers['bypass-tunnel-reminder'] = 'true';
+
+  let body;
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    if (Buffer.isBuffer(req.body)) body = req.body;
+    else if (typeof req.body === 'string') body = req.body;
+    else body = JSON.stringify(req.body ?? {});
   }
 
   // Next normalises a trailing slash away for API routes. Django's v1 routes
@@ -51,45 +83,44 @@ export default async function handler(req, res) {
     ) || /^\/api\/v1\/bookings\/[^/]+\/refund$/.test(path);
   if (v1TrailingSlash && !path.endsWith('/')) path += '/';
 
-  const target = `${backend}${path}${query ? `?${query}` : ''}`;
-  const headers = { ...req.headers };
-  ['host', 'connection', 'content-length', 'transfer-encoding', 'expect', 'upgrade'].forEach((key) => {
-    delete headers[key];
-  });
+  const search = query ? `?${query}` : '';
+  let upstream = null;
+  let lastError = null;
 
-  let body;
-  if (!['GET', 'HEAD'].includes(req.method)) {
-    if (Buffer.isBuffer(req.body)) body = req.body;
-    else if (typeof req.body === 'string') body = req.body;
-    else body = JSON.stringify(req.body ?? {});
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-
-  try {
-    const upstream = await fetch(target, {
-      method: req.method,
-      headers,
-      body,
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    res.status(upstream.status);
-    upstream.headers.forEach((value, key) => {
-      if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) {
-        res.setHeader(key, value);
+  for (const backend of backends) {
+    try {
+      const response = await fetchWithTimeout(
+        `${backend}${path}${search}`,
+        { method: req.method, headers, body },
+        ATTEMPT_TIMEOUT_MS
+      );
+      // Tunnel errors are worth retrying against the fallback; real backend
+      // responses (including 4xx/5xx) are returned to the client as-is.
+      if ([502, 503, 504].includes(response.status) && backend !== backends[backends.length - 1]) {
+        lastError = new Error(`Upstream ${response.status}`);
+        continue;
       }
-    });
-    const buffer = Buffer.from(await upstream.arrayBuffer());
-    res.send(buffer);
-  } catch (error) {
-    clearTimeout(timer);
-    res.status(502).json({
+      upstream = response;
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  if (!upstream) {
+    return res.status(502).json({
       error: 'Bad gateway',
-      detail: error.message,
-      cause: error.cause?.code || error.cause?.message || null,
+      detail: 'The API is unreachable right now. Please retry.',
+      cause: lastError?.cause?.code || lastError?.message || null,
     });
   }
+
+  res.status(upstream.status);
+  upstream.headers.forEach((value, key) => {
+    if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) {
+      res.setHeader(key, value);
+    }
+  });
+  const buffer = Buffer.from(await upstream.arrayBuffer());
+  res.send(buffer);
 }
