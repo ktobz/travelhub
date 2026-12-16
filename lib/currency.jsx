@@ -2,11 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import api from './api';
 import { formatMoney } from './money';
 
-export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP'];
+export const SUPPORTED_CURRENCIES = ['USD', 'NGN', 'EUR', 'GBP'];
 
 // Resilience fallback if the FX provider is briefly unavailable. Displayed
-// values are always recomputed from live rates once they load.
-const FALLBACK_RATES = { USD: 1, EUR: 0.92, GBP: 0.79 };
+// values are always recomputed from live rates once they load. Frankfurter/ECB
+// does not publish NGN, so the naira uses this fixed reference rate.
+const FALLBACK_RATES = { USD: 1, NGN: 1500, EUR: 0.92, GBP: 0.79 };
 
 const CurrencyContext = createContext({
   currency: 'USD',

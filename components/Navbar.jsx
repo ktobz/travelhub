@@ -53,7 +53,7 @@ const Navbar = () => {
   const { itemCount } = useCart();
   const { currency, setCurrency } = useCurrency();
 
-  const languages = ['EN', 'ES', 'FR', 'DE', 'JP'];
+  const languages = ['EN'];
   const megaRef = useRef(null);
   const megaTimer = useRef(null);
   const searchInputRef = useRef(null);

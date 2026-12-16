@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import clsx from 'clsx';
 import {
   ArrowsRightLeftIcon,
   CalendarDaysIcon,
+  ChevronDownIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
@@ -85,6 +86,18 @@ export default function SearchCard({ initial = {}, compact = false, onSearch }) 
   const [cabin, setCabin] = useState(initial.cabin || 'economy');
   const [errors, setErrors] = useState({});
   const [travellersOpen, setTravellersOpen] = useState(false);
+  const travellersRef = useRef(null);
+
+  useEffect(() => {
+    if (!travellersOpen) return;
+    function handleOutside(event) {
+      if (travellersRef.current && !travellersRef.current.contains(event.target)) {
+        setTravellersOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [travellersOpen]);
 
   const isDestinationMode = DESTINATION_MODES.has(mode);
   const showTripType = MULTI_LEG_MODES.has(mode);
@@ -391,7 +404,7 @@ export default function SearchCard({ initial = {}, compact = false, onSearch }) 
           )}
 
           {/* Travellers + cabin */}
-          <div className="relative">
+          <div className="relative" ref={travellersRef}>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500">Travellers &amp; cabin</label>
             <button
               type="button"
@@ -404,9 +417,10 @@ export default function SearchCard({ initial = {}, compact = false, onSearch }) 
                 <span className="font-mono tabular-nums">{travellers}</span> {travellers === 1 ? 'traveller' : 'travellers'} ·{' '}
                 {CABIN_OPTIONS.find((option) => option.value === cabin)?.label}
               </span>
+              <ChevronDownIcon className={`ml-auto h-4 w-4 shrink-0 text-gray-400 transition ${travellersOpen ? 'rotate-180' : ''}`} />
             </button>
             {travellersOpen ? (
-              <div className="absolute right-0 z-40 mt-1 w-72 rounded-xl border border-gray-100 bg-white p-4 shadow-xl">
+              <div className="absolute right-0 z-50 mt-1 w-72 rounded-xl border border-gray-100 bg-white p-4 shadow-xl">
                 <Counter label="Adults" hint="12+ years" value={adults} min={1} max={9} onChange={setAdults} />
                 <Counter label="Children" hint="2–11 years" value={children} min={0} max={8} onChange={setChildren} />
                 <Counter label="Infants" hint="Under 2" value={infants} min={0} max={adults} onChange={setInfants} />
