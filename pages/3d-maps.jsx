@@ -186,7 +186,10 @@ export default function ThreeDMapsPage() {
     setLoadingLive(true);
     setLiveError('');
     try {
-      const { data } = await api.get(`/api/flights/live?destination=${trip.destinationCode}&radius=3`);
+      // Use lat/lng so live traffic works for any destination (not just ones
+      // present in the catalog).
+      const [destLng, destLat] = trip.destination;
+      const { data } = await api.get(`/api/flights/live?lat=${destLat}&lng=${destLng}&radius=3`);
       const aircraft = (data.aircraft || []).map((a) => ({
         id: a.icao24,
         lng: a.longitude,
@@ -196,10 +199,14 @@ export default function ThreeDMapsPage() {
       }));
       setLiveAircraft(aircraft);
       api?.setPins([...pins, ...aircraft]);
-    } catch {
+    } catch (error) {
       setShowLive(false);
       setLiveAircraft([]);
-      setLiveError('Live flight data is temporarily unavailable.');
+      setLiveError(
+        error?.response?.data?.detail ||
+          error?.response?.data?.error ||
+          'Live flight data is temporarily unavailable.'
+      );
     } finally {
       setLoadingLive(false);
     }
