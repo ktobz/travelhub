@@ -32,6 +32,12 @@ const PAYMENT_METHODS = [
   { value: 'bank', label: 'Bank transfer' },
   { value: 'applepay', label: 'Apple Pay' },
   { value: 'googlepay', label: 'Google Pay' },
+  { value: 'paystack_card', label: 'Paystack · Card' },
+  { value: 'paystack_bank', label: 'Paystack · Bank' },
+  { value: 'paystack_ussd', label: 'Paystack · USSD' },
+  { value: 'flutterwave_card', label: 'Flutterwave · Card' },
+  { value: 'flutterwave_wallet', label: 'Flutterwave · Wallet' },
+  { value: 'flutterwave_transfer', label: 'Flutterwave · Transfer' },
 ];
 
 const STEPS = [

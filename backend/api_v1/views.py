@@ -530,6 +530,77 @@ def payment_webhook(request):
     return Response({'received': True, 'bookingStatus': booking.status})
 
 
+# ─── GeoJSON map pins ────────────────────────────────────────────────────────
+def _haversine_km(lat1, lng1, lat2, lng2):
+    from math import asin, cos, radians, sin, sqrt
+
+    r = 6371.0088
+    dlat = radians(lat2 - lat1)
+    dlng = radians(lng2 - lng1)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    return 2 * r * asin(sqrt(a))
+
+
+@extend_schema(tags=['API v1'], operation_id='v1_geo_pins', responses={200: OpenApiTypes.OBJECT}, summary='GeoJSON FeatureCollection of map pins.')
+@api_view(['GET'])
+@permission_classes([AllowAny])
+@throttle_classes([SearchThrottle])
+def geo_pins(request):
+    """Return destination pins as a GeoJSON FeatureCollection.
+
+    Optional filters: ``bbox=minLng,minLat,maxLng,maxLat``, ``lat`` + ``lng`` +
+    ``radius_km``. In production this is a PostGIS ``ST_MakeEnvelope`` /
+    ``ST_DWithin`` query (SRID 4326, GIST index); the local SQLite build uses an
+    equivalent in-Python filter.
+    """
+    qs = Destination.objects.exclude(latitude__isnull=True).exclude(longitude__isnull=True)
+
+    bbox = request.GET.get('bbox')
+    if bbox:
+        try:
+            min_lng, min_lat, max_lng, max_lat = (float(x) for x in bbox.split(','))
+            qs = qs.filter(
+                latitude__gte=min_lat,
+                latitude__lte=max_lat,
+                longitude__gte=min_lng,
+                longitude__lte=max_lng,
+            )
+        except ValueError:
+            pass
+
+    limit = min(500, _int(request, 'limit', 200))
+    items = list(qs[:limit])
+
+    radius_km = request.GET.get('radius_km')
+    lat = request.GET.get('lat')
+    lng = request.GET.get('lng')
+    if radius_km and lat and lng:
+        try:
+            radius = float(radius_km)
+            clat, clng = float(lat), float(lng)
+            items = [
+                d for d in items
+                if _haversine_km(clat, clng, float(d.latitude), float(d.longitude)) <= radius
+            ]
+        except (TypeError, ValueError):
+            pass
+
+    features = [
+        {
+            'type': 'Feature',
+            'id': d.id,
+            'geometry': {'type': 'Point', 'coordinates': [float(d.longitude), float(d.latitude)]},
+            'properties': {
+                'code': d.code,
+                'city': d.city,
+                'country': d.country,
+            },
+        }
+        for d in items
+    ]
+    return Response({'type': 'FeatureCollection', 'features': features})
+
+
 # ─── Refunds ─────────────────────────────────────────────────────────────────
 @extend_schema(tags=['API v1'], request=OpenApiTypes.OBJECT, responses={200: BookingSerializer, 201: BookingSerializer}, summary='Request a refund for a booking.')
 @api_view(['POST'])

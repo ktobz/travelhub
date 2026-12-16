@@ -15,6 +15,7 @@ const MEGA_TABS = {
       { icon: BusIcon, label: 'Buses', desc: 'Affordable journeys', href: '/buses' },
       { icon: CarIcon, label: 'Car Rentals', desc: 'Drive your way', href: '/cars' },
       { icon: MapIcon, label: 'Maps', desc: 'Navigate destinations', href: '/maps' },
+      { icon: MapIcon, label: '3D Maps', desc: 'Interactive 3D routes', href: '/3d-maps' },
     ],
   },
   services: {

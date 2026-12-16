@@ -14,6 +14,8 @@ urlpatterns = [
     path('support/tickets/', views.support_tickets),
     path('alerts/', views.alerts),
 
+    path('geo/pins/', views.geo_pins),
+
     path('bookings/<int:booking_id>/refund/', views.refund_booking),
 
     path('admin/overview/', views.admin_overview),
