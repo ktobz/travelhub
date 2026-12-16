@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -137,6 +138,7 @@ const PAYMENT_GATEWAYS = [
 ];
 
 export default function ThreeDMapsPage() {
+  const router = useRouter();
   const [tripId, setTripId] = useState('flight');
   const trip = TRIPS[tripId];
   const [mode, setMode] = useState(Object.keys(trip.modes)[0]);
@@ -216,6 +218,32 @@ export default function ThreeDMapsPage() {
     if (pin.live) return;
     setSelected(pin);
     if (api?.map) api.map.flyTo({ center: [pin.lng, pin.lat], zoom: 8, pitch: 58, bearing: -22 });
+  };
+
+  const handleBook = () => {
+    if (!selected) return;
+    const priceValue = parseInt(String(selected.price || '').replace(/[^0-9]/g, ''), 10) || 0;
+    const isFlight = tripId === 'flight';
+    sessionStorage.setItem(
+      'pendingBooking',
+      JSON.stringify({
+        type: isFlight ? 'flight' : 'deal',
+        details: {
+          flight: {
+            airline: isFlight ? 'Emirates (EK5)' : 'Trip Bundle',
+            from: isFlight ? 'London (LHR)' : 'San Francisco (SFO)',
+            to: isFlight ? 'Dubai (DXB)' : 'San Diego (SAN)',
+            mode,
+            gateway,
+            method,
+          },
+        },
+        totalPrice: priceValue,
+        summary: trip.label,
+        date: new Date().toISOString().split('T')[0],
+      })
+    );
+    router.push('/payment');
   };
 
   return (
@@ -368,7 +396,11 @@ export default function ThreeDMapsPage() {
                     </div>
                   ))}
                 </div>
-                <button className="mt-4 w-full rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 py-3 text-sm font-bold text-white shadow-brand transition hover:from-primary-700 hover:to-primary-800">
+                <button
+                  onClick={handleBook}
+                  disabled={!selected}
+                  className="mt-4 w-full rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 py-3 text-sm font-bold text-white shadow-brand transition hover:from-primary-700 hover:to-primary-800 disabled:opacity-60"
+                >
                   Book {selected?.price} · {gateway} {method}
                 </button>
               </div>
