@@ -33,6 +33,7 @@ function loadLeaflet() {
 export default function MapsPage() {
   const mapRef = useRef(null);
   const mapObj = useRef(null);
+  const leafletRef = useRef(null);
   const destLayer = useRef(null);
   const liveLayer = useRef(null);
   const [destinations, setDestinations] = useState([]);
@@ -57,14 +58,15 @@ export default function MapsPage() {
         }).addTo(map);
         destLayer.current = L.layerGroup().addTo(map);
         liveLayer.current = L.layerGroup().addTo(map);
-        mapObj.current = L;
+        leafletRef.current = L;
+        mapObj.current = map;
       })
       .catch(() => setError('Unable to load the map library.'));
     return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    const L = mapObj.current;
+    const L = leafletRef.current;
     if (!L || !destLayer.current) return;
     destLayer.current.clearLayers();
     destinations
@@ -88,7 +90,7 @@ export default function MapsPage() {
     try {
       const { data } = await api.get(`/api/flights/live?destination=${selected.code}&radius=3`);
       setLive(data);
-      const L = mapObj.current;
+      const L = leafletRef.current;
       if (L && liveLayer.current) {
         liveLayer.current.clearLayers();
         (data.aircraft || []).forEach((a) => {

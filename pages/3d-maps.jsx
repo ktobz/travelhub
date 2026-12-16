@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import api from '../lib/api';
 import { ROYAL_BLUE } from '../lib/mapbox';
 
 const Mapbox3D = dynamic(() => import('../components/mapbox/Mapbox3D'), { ssr: false });
@@ -71,6 +72,7 @@ const TRIPS = {
     center: [27.5, 38.4],
     origin: LHR,
     destination: DXB,
+    destinationCode: 'DXB',
     modes: {
       'Flight Only': {
         route: () => arc(LHR, DXB),
@@ -101,6 +103,7 @@ const TRIPS = {
     center: [-118.4, 34.4],
     origin: SFO,
     destination: SAN,
+    destinationCode: 'SAN',
     modes: {
       Flight: {
         route: () => [...arc(SFO, LAX), ...arc(LAX, SAN)],
@@ -141,6 +144,10 @@ export default function ThreeDMapsPage() {
   const [api, setApi] = useState(null);
   const [gateway, setGateway] = useState('paystack');
   const [method, setMethod] = useState('Card');
+  const [showLive, setShowLive] = useState(false);
+  const [liveAircraft, setLiveAircraft] = useState([]);
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [liveError, setLiveError] = useState('');
 
   const water = useMemo(() => sampleWater(trip.destination), [tripId]);
   const buildings = useMemo(
@@ -151,6 +158,11 @@ export default function ThreeDMapsPage() {
 
   const pins = trip.modes[mode].pins();
   const route = trip.modes[mode].route();
+  const visiblePins = showLive ? [...pins, ...liveAircraft] : pins;
+
+  const syncPins = (base) => {
+    api?.setPins(showLive ? [...base, ...liveAircraft] : base);
+  };
 
   const switchMode = (next) => {
     setMode(next);
@@ -158,11 +170,43 @@ export default function ThreeDMapsPage() {
     setSelected(firstPin);
     if (api) {
       api.setRoute(TRIPS[tripId].modes[next].route());
-      api.setPins(TRIPS[tripId].modes[next].pins());
+      syncPins(TRIPS[tripId].modes[next].pins());
+    }
+  };
+
+  const toggleLive = async () => {
+    if (showLive) {
+      setShowLive(false);
+      setLiveAircraft([]);
+      api?.setPins(pins);
+      setLiveError('');
+      return;
+    }
+    setShowLive(true);
+    setLoadingLive(true);
+    setLiveError('');
+    try {
+      const { data } = await api.get(`/api/flights/live?destination=${trip.destinationCode}&radius=3`);
+      const aircraft = (data.aircraft || []).map((a) => ({
+        id: a.icao24,
+        lng: a.longitude,
+        lat: a.latitude,
+        label: a.callsign || a.icao24,
+        live: true,
+      }));
+      setLiveAircraft(aircraft);
+      api?.setPins([...pins, ...aircraft]);
+    } catch {
+      setShowLive(false);
+      setLiveAircraft([]);
+      setLiveError('Live flight data is temporarily unavailable.');
+    } finally {
+      setLoadingLive(false);
     }
   };
 
   const selectPin = (pin) => {
+    if (pin.live) return;
     setSelected(pin);
     if (api?.map) api.map.flyTo({ center: [pin.lng, pin.lat], zoom: 8, pitch: 58, bearing: -22 });
   };
@@ -192,7 +236,7 @@ export default function ThreeDMapsPage() {
             {Object.values(TRIPS).map((t) => (
               <button
                 key={t.id}
-                onClick={() => { setTripId(t.id); setMode(Object.keys(t.modes)[0]); setSelected(t.modes[Object.keys(t.modes)[0]].pins()[0]); setApi(null); }}
+                onClick={() => { setTripId(t.id); setMode(Object.keys(t.modes)[0]); setSelected(t.modes[Object.keys(t.modes)[0]].pins()[0]); setApi(null); setShowLive(false); setLiveAircraft([]); setLiveError(''); }}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   tripId === t.id ? 'bg-primary-600 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:text-primary-700'
                 }`}
@@ -212,7 +256,7 @@ export default function ThreeDMapsPage() {
                 pitch={58}
                 bearing={-24}
                 route={route}
-                pins={pins}
+                pins={visiblePins}
                 water={water}
                 roads={roads}
                 buildings={buildings}
@@ -241,7 +285,22 @@ export default function ThreeDMapsPage() {
                 >
                   ⌖
                 </button>
+                <button
+                  onClick={toggleLive}
+                  disabled={loadingLive}
+                  className={`flex h-10 items-center justify-center gap-1 rounded-lg px-3 text-xs font-bold shadow-md ring-1 transition ${
+                    showLive ? 'bg-amber-500 text-white ring-amber-600' : 'bg-white text-amber-600 ring-gray-200 hover:bg-amber-50'
+                  }`}
+                >
+                  {loadingLive ? '…' : showLive ? 'Live: ON' : 'Live traffic'}
+                </button>
               </div>
+
+              {liveError ? (
+                <div className="absolute bottom-4 right-4 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 ring-1 ring-red-200">
+                  {liveError}
+                </div>
+              ) : null}
 
               {/* Transport mode tabs */}
               <div className="absolute top-4 left-4 flex flex-wrap gap-1 rounded-xl bg-white/90 p-1 shadow-md backdrop-blur">

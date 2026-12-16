@@ -12,19 +12,31 @@ const BASE_STYLE = {
 
 function markerElement(pin) {
   const el = document.createElement('div');
-  el.className = 'th-price-pin';
-  el.style.cssText = [
-    'background:#0052CC',
-    'color:#fff',
-    'font:700 12px "Fira Code",monospace',
-    'padding:4px 8px',
-    'border-radius:999px',
-    'border:2px solid #fff',
-    'box-shadow:0 2px 8px rgba(0,61,155,0.4)',
-    'cursor:pointer',
-    'white-space:nowrap',
-  ].join(';');
-  el.textContent = pin.price || '';
+  const live = Boolean(pin.live);
+  el.style.cssText = live
+    ? [
+        'background:#f59e0b',
+        'color:#0D2247',
+        'font:700 11px "Fira Code",monospace',
+        'padding:2px 6px',
+        'border-radius:999px',
+        'border:1.5px solid #fff',
+        'box-shadow:0 1px 6px rgba(245,158,11,0.5)',
+        'cursor:default',
+        'white-space:nowrap',
+      ].join(';')
+    : [
+        'background:#0052CC',
+        'color:#fff',
+        'font:700 12px "Fira Code",monospace',
+        'padding:4px 8px',
+        'border-radius:999px',
+        'border:2px solid #fff',
+        'box-shadow:0 2px 8px rgba(0,61,155,0.4)',
+        'cursor:pointer',
+        'white-space:nowrap',
+      ].join(';');
+  el.textContent = live ? (pin.label || '') : (pin.price || '');
   return el;
 }
 
@@ -61,6 +73,8 @@ export default function Mapbox3D({
       return;
     }
 
+    mapboxgl.accessToken = token;
+
     let map;
     try {
       map = new mapboxgl.Map({
@@ -83,7 +97,15 @@ export default function Mapbox3D({
     mapRef.current = map;
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false, visualizePitch: true }), 'top-right');
 
+    const onError = (e) => {
+      if (e && e.error) console.error('[Mapbox3D]', e.error);
+    };
+    map.on('error', onError);
+
     map.on('load', () => {
+      // Light surface background
+      map.addLayer({ id: 'background', type: 'background', paint: { 'background-color': '#F7FAFC' } });
+
       // Coastal/bay water polygons
       map.addSource('water', { type: 'geojson', data: { type: 'FeatureCollection', features: water } });
       map.addLayer({
@@ -162,8 +184,13 @@ export default function Mapbox3D({
       }
     });
 
+    const resizeObserver = new ResizeObserver(() => map.resize());
+    resizeObserver.observe(containerRef.current);
+
     return () => {
+      resizeObserver.disconnect();
       markersRef.current.forEach((m) => m.remove());
+      map.off('error', onError);
       map.remove();
       mapRef.current = null;
     };
@@ -174,13 +201,15 @@ export default function Mapbox3D({
     const map = mapRef.current;
     if (!map) return;
     const el = markerElement(pin);
-    el.addEventListener('click', () => onPinClickRef.current?.(pin));
+    if (!pin.live) {
+      el.addEventListener('click', () => onPinClickRef.current?.(pin));
+    }
     const marker = new mapboxgl.Marker({ element: el }).setLngLat([pin.lng, pin.lat]).addTo(map);
     markersRef.current.push(marker);
   }
 
   if (failed || !getMapboxToken()) {
-    return <IsometricFallback route={route} pins={pins} height={height} />;
+    return <IsometricFallback route={route} pins={pins.filter((p) => !p.live)} height={height} />;
   }
 
   return <div ref={containerRef} style={{ width: '100%', height }} className="rounded-xl border border-navy-100/60" />;
